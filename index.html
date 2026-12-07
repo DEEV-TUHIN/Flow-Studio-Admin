@@ -100,8 +100,8 @@
           </button>
 
           <button onclick="switchTab('monitors')" id="tab-btn-monitors" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:bg-[#1f1f26] hover:text-white text-xs font-medium transition">
-            <i data-lucide="monitor" class="w-4 h-4 text-amber-400"></i>
-            <span>3-Monitor URL Hub</span>
+            <i data-lucide="server" class="w-4 h-4 text-amber-400"></i>
+            <span>3-Browser Engine Hub</span>
           </button>
 
           <button onclick="switchTab('maintenance')" id="tab-btn-maintenance" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:bg-[#1f1f26] hover:text-white text-xs font-medium transition">
@@ -140,7 +140,7 @@
         <h1 id="tab-title" class="text-xs sm:text-sm font-semibold text-white truncate">Customer & Subscription Management</h1>
         <div class="flex items-center space-x-2 shrink-0">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-[11px] sm:text-xs text-zinc-400 font-mono">3 Proxy Servers Live</span>
+          <span class="text-[11px] sm:text-xs text-zinc-400 font-mono">Permanent HTTPS Active</span>
         </div>
       </header>
 
@@ -179,19 +179,23 @@
           </div>
         </section>
 
-        <!-- ================= TAB: 3-MONITOR URL HUB ================= -->
+        <!-- ================= TAB: 3-BROWSER ENGINE HUB & PERMANENT HTTPS LINKS ================= -->
         <section id="section-monitors" class="hidden space-y-5">
           <div class="bg-[#151519] border border-amber-500/20 p-4 sm:p-5 rounded-2xl space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
               <div>
                 <h3 class="text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-2">
-                  <i data-lucide="monitor" class="w-4 h-4"></i>
-                  <span>৩টি মনিটরের রিভার্স প্রক্সি ও মেইন অ্যাকাউন্ট সিঙ্ক হাব</span>
+                  <i data-lucide="server" class="w-4 h-4"></i>
+                  <span>২৪/৭ ৩টি ক্রোম ব্রাউজার ও পার্মানেন্ট HTTPS লিংক হাব</span>
                 </h3>
-                <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">একবার "Main Login" দিয়ে লগইন করে "Sync Proxy" চাপলে ২৪/৭ সেশন অটো-রিফ্রেশ হয়ে চালু থাকবে; কেবল "Logout Account" চাপলেই লগআউট হবে।</p>
+                <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">নিচের সবগুলো লিংক পার্মানেন্ট — সার্ভার রিবুট হলেও কখনো পরিবর্তন হবে না। <b>Login Browser</b> চেপে মেইন অ্যাকাউন্ট লগইন করুন।</p>
               </div>
 
-              <div class="flex items-center space-x-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="checkAllVpsSlots()" class="px-3.5 py-2 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/40 text-xs font-semibold rounded-xl flex items-center space-x-1.5 transition">
+                  <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                  <span>Check Live Status</span>
+                </button>
                 <button id="btn-toggle-privacy" onclick="toggleAdminPrivacy()" class="px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold rounded-xl flex items-center justify-center space-x-1.5 transition">
                   <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
                   <span id="privacy-status-text">Enable Privacy Shield</span>
@@ -203,113 +207,127 @@
               </div>
             </div>
 
+            <!-- Permanent Worker API Bar -->
+            <div class="bg-black/50 border border-blue-500/25 rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div class="flex items-center space-x-2 text-xs text-blue-300 font-semibold shrink-0">
+                <i data-lucide="lock" class="w-4 h-4 text-emerald-400"></i>
+                <span>Permanent Worker HTTPS URL:</span>
+              </div>
+              <input type="text" id="global-tunnel-url" value="https://15-235-246-137.sslip.io"
+                class="flex-1 bg-[#111114] border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-blue-400">
+              <button type="button" onclick="applyPermanentDefaults()"
+                class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg transition shrink-0">
+                Apply & Save All 3
+              </button>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <!-- SERVER 1 -->
+              <!-- BROWSER 1 -->
               <div class="bg-black/60 p-3.5 rounded-xl border border-blue-500/40 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-blue-400">Server 1 (Proxy 4051)</span>
-                  <span id="mon-status-1" class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono font-bold">READY</span>
+                  <span class="text-xs font-bold text-blue-400">Browser 1 (Permanent)</span>
+                  <span id="mon-status-1" class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono font-bold">CHECKING</span>
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-zinc-400 font-medium">Reverse Proxy URL (Customer)</label>
-                  <input type="text" id="mon-url-1" placeholder="https://...trycloudflare.com" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-blue-500/60">
+                  <label class="block text-[10px] text-zinc-400 font-medium">Permanent Worker API URL</label>
+                  <input type="text" id="mon-url-1" value="https://15-235-246-137.sslip.io" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-blue-500/60">
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-amber-400/90 font-medium">Main Account Login URL (VNC)</label>
-                  <input type="text" id="login-url-1" placeholder="https://... (or VPS Port 3001)" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500/60">
+                  <label class="block text-[10px] text-amber-400/90 font-medium">Permanent Browser 1 Login URL</label>
+                  <input type="text" id="login-url-1" value="https://vnc1.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500/60">
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-0.5">
-                  <button onclick="openMonitorWindow(1)" class="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
-                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                    <span>Open Window</span>
+                  <button type="button" onclick="openBrowserLoginWindow(1)" class="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
+                    <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                    <span>Login Browser</span>
                   </button>
-                  <button id="logout-btn-1" onclick="logoutMonitorAccount(1)" class="w-full py-1.5 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
+                  <button type="button" id="logout-btn-1" onclick="confirmSlotLogout(1)" class="w-full py-1.5 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                     <span>Logout Account</span>
                   </button>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button onclick="openMainLoginWindow(1)" class="w-full py-1.5 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
-                    <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
-                    <span>Main Login</span>
+                  <button type="button" id="sync-btn-1" onclick="activateServerSlot(1)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    <span>Enable Slot</span>
                   </button>
-                  <button id="sync-btn-1" onclick="syncMonitorToProxy(1)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    <span>Sync Proxy</span>
+                  <button type="button" onclick="pauseServerSlot(1)" class="w-full py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
+                    <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                    <span>Pause Slot</span>
                   </button>
                 </div>
                 <div id="mon-meta-1" class="text-[10px] text-zinc-500 font-mono truncate">Status: Waiting for check...</div>
               </div>
 
-              <!-- SERVER 2 -->
+              <!-- BROWSER 2 -->
               <div class="bg-black/60 p-3.5 rounded-xl border border-purple-500/40 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-purple-400">Server 2 (Proxy 4052)</span>
-                  <span id="mon-status-2" class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono font-bold">READY</span>
+                  <span class="text-xs font-bold text-purple-400">Browser 2 (Permanent)</span>
+                  <span id="mon-status-2" class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono font-bold">CHECKING</span>
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-zinc-400 font-medium">Reverse Proxy URL (Customer)</label>
-                  <input type="text" id="mon-url-2" placeholder="https://...trycloudflare.com" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-purple-500/60">
+                  <label class="block text-[10px] text-zinc-400 font-medium">Permanent Worker API URL</label>
+                  <input type="text" id="mon-url-2" value="https://15-235-246-137.sslip.io" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-purple-500/60">
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-amber-400/90 font-medium">Main Account Login URL (VNC)</label>
-                  <input type="text" id="login-url-2" placeholder="https://... (or VPS Port 3002)" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500/60">
+                  <label class="block text-[10px] text-amber-400/90 font-medium">Permanent Browser 2 Login URL</label>
+                  <input type="text" id="login-url-2" value="https://vnc2.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500/60">
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-0.5">
-                  <button onclick="openMonitorWindow(2)" class="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
-                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                    <span>Open Window</span>
+                  <button type="button" onclick="openBrowserLoginWindow(2)" class="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
+                    <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                    <span>Login Browser</span>
                   </button>
-                  <button id="logout-btn-2" onclick="logoutMonitorAccount(2)" class="w-full py-1.5 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
+                  <button type="button" id="logout-btn-2" onclick="confirmSlotLogout(2)" class="w-full py-1.5 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                     <span>Logout Account</span>
                   </button>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button onclick="openMainLoginWindow(2)" class="w-full py-1.5 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
-                    <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
-                    <span>Main Login</span>
+                  <button type="button" id="sync-btn-2" onclick="activateServerSlot(2)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    <span>Enable Slot</span>
                   </button>
-                  <button id="sync-btn-2" onclick="syncMonitorToProxy(2)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    <span>Sync Proxy</span>
+                  <button type="button" onclick="pauseServerSlot(2)" class="w-full py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
+                    <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                    <span>Pause Slot</span>
                   </button>
                 </div>
                 <div id="mon-meta-2" class="text-[10px] text-zinc-500 font-mono truncate">Status: Waiting for check...</div>
               </div>
 
-              <!-- SERVER 3 -->
+              <!-- BROWSER 3 -->
               <div class="bg-black/60 p-3.5 rounded-xl border border-pink-500/40 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-pink-400">Server 3 (Proxy 4053)</span>
-                  <span id="mon-status-3" class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono font-bold">READY</span>
+                  <span class="text-xs font-bold text-pink-400">Browser 3 (Permanent)</span>
+                  <span id="mon-status-3" class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono font-bold">CHECKING</span>
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-zinc-400 font-medium">Reverse Proxy URL (Customer)</label>
-                  <input type="text" id="mon-url-3" placeholder="https://...trycloudflare.com" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-pink-500/60">
+                  <label class="block text-[10px] text-zinc-400 font-medium">Permanent Worker API URL</label>
+                  <input type="text" id="mon-url-3" value="https://15-235-246-137.sslip.io" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-pink-500/60">
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-amber-400/90 font-medium">Main Account Login URL (VNC)</label>
-                  <input type="text" id="login-url-3" placeholder="https://... (or VPS Port 3003)" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500/60">
+                  <label class="block text-[10px] text-amber-400/90 font-medium">Permanent Browser 3 Login URL</label>
+                  <input type="text" id="login-url-3" value="https://vnc3.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500/60">
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-0.5">
-                  <button onclick="openMonitorWindow(3)" class="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
-                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                    <span>Open Window</span>
+                  <button type="button" onclick="openBrowserLoginWindow(3)" class="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
+                    <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                    <span>Login Browser</span>
                   </button>
-                  <button id="logout-btn-3" onclick="logoutMonitorAccount(3)" class="w-full py-1.5 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
+                  <button type="button" id="logout-btn-3" onclick="confirmSlotLogout(3)" class="w-full py-1.5 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                     <span>Logout Account</span>
                   </button>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button onclick="openMainLoginWindow(3)" class="w-full py-1.5 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
-                    <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
-                    <span>Main Login</span>
+                  <button type="button" id="sync-btn-3" onclick="activateServerSlot(3)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    <span>Enable Slot</span>
                   </button>
-                  <button id="sync-btn-3" onclick="syncMonitorToProxy(3)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    <span>Sync Proxy</span>
+                  <button type="button" onclick="pauseServerSlot(3)" class="w-full py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
+                    <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                    <span>Pause Slot</span>
                   </button>
                 </div>
                 <div id="mon-meta-3" class="text-[10px] text-zinc-500 font-mono truncate">Status: Waiting for check...</div>
@@ -317,14 +335,35 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-end gap-2">
-              <button onclick="syncAllMonitorsToProxy()" id="sync-all-btn" class="px-4 py-2 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/40 font-semibold text-xs rounded-xl flex items-center space-x-1.5 transition shadow">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span>Sync All 3 Monitors</span>
-              </button>
               <button onclick="saveManualUrls()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs rounded-xl flex items-center space-x-1.5 transition shadow">
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                <span>Save URLs to Database</span>
+                <span>Save Server Config to Database</span>
               </button>
+            </div>
+          </div>
+
+          <!-- Live Customer Video Generation Queue -->
+          <div class="bg-[#151519] border border-[#27272f] rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="film" class="w-4 h-4 text-blue-400"></i>
+                <span>Recent Customer Video Generations</span>
+              </h3>
+              <span class="text-[11px] text-zinc-500 font-mono">Live Firestore Feed</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[550px]">
+                <thead class="bg-[#101013] border-b border-[#27272f] text-zinc-400 uppercase text-[10px]">
+                  <tr>
+                    <th class="py-2.5 px-3">Customer</th>
+                    <th class="py-2.5 px-3">Prompt</th>
+                    <th class="py-2.5 px-3">Specs</th>
+                    <th class="py-2.5 px-3">Browser</th>
+                    <th class="py-2.5 px-3 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="jobs-table-body" class="divide-y divide-[#27272f] text-zinc-300"></tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -406,7 +445,7 @@
               <input type="text" id="setting-site-name" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none">
             </div>
             <div>
-              <label class="block text-xs font-medium text-zinc-400 mb-1">Floating Dock Logo Link</label>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">Floating Dock & Header Logo Link</label>
               <input type="url" id="setting-dock-logo" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none font-mono">
             </div>
             <button onclick="saveSiteBranding()" class="w-full sm:w-auto px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs rounded-xl transition flex items-center justify-center space-x-2">
@@ -462,11 +501,30 @@
     </div>
   </div>
 
+  <!-- CUSTOM ACTION CONFIRMATION MODAL -->
+  <div id="custom-confirm-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#151519] border border-[#27272f] p-6 rounded-3xl shadow-2xl space-y-4">
+      <h3 id="confirm-modal-title" class="text-sm font-bold text-white">Confirm Action</h3>
+      <p id="confirm-modal-desc" class="text-xs text-zinc-400 leading-relaxed"></p>
+      <div class="flex justify-end space-x-2 pt-2">
+        <button type="button" onclick="closeCustomConfirm()" class="px-4 py-2 bg-zinc-800 text-zinc-300 text-xs rounded-xl">Cancel</button>
+        <button type="button" id="confirm-modal-yes" class="px-4 py-2 bg-red-500 hover:bg-red-400 text-white font-semibold text-xs rounded-xl">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-5 right-5 z-50 bg-emerald-500 text-black font-semibold text-xs px-4 py-2.5 rounded-xl shadow-2xl transform translate-y-12 opacity-0 transition-all duration-300">
     <span id="toast-message">Success!</span>
   </div>
 
   <script>
+    const PERMANENT_LINKS = {
+      workerUrl: 'https://15-235-246-137.sslip.io',
+      vnc1: 'https://vnc1.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale',
+      vnc2: 'https://vnc2.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale',
+      vnc3: 'https://vnc3.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale'
+    };
+
     if (navigator.permissions && navigator.permissions.query) {
       const origQuery = navigator.permissions.query;
       navigator.permissions.query = function(params) {
@@ -491,6 +549,23 @@
     const db = firebase.firestore();
 
     function renderIcons() { try { if (window.lucide) lucide.createIcons(); } catch(e){} }
+
+    function openCustomConfirm(title, desc, onYes) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-desc').textContent = desc;
+      const btn = document.getElementById('confirm-modal-yes');
+      const next = btn.cloneNode(true);
+      btn.parentNode.replaceChild(next, btn);
+      next.addEventListener('click', async () => {
+        closeCustomConfirm();
+        await onYes();
+      });
+      document.getElementById('custom-confirm-modal').classList.replace('hidden', 'flex');
+    }
+
+    function closeCustomConfirm() {
+      document.getElementById('custom-confirm-modal').classList.replace('flex', 'hidden');
+    }
 
     function toggleAdminPassVisibility() {
       const p = document.getElementById('admin-password');
@@ -642,47 +717,22 @@
     function normalizeUrl(raw, fallbackUrl) {
       const val = (raw || '').trim();
       if (!val) return fallbackUrl;
-      const clean = val.split('?')[0].replace(/\/+$/, '');
+      const clean = val.replace(/\/+$/, '');
       if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
       return `https://${clean}`;
     }
 
-    function getCleanProxyUrl(slotNum) {
-      const el = document.getElementById(`mon-url-${slotNum}`);
-      return normalizeUrl(el ? el.value : '', `http://15.235.246.137:${4050 + slotNum}`);
-    }
-
-    function getCleanLoginUrl(slotNum) {
-      const el = document.getElementById(`login-url-${slotNum}`);
-      return normalizeUrl(el ? el.value : '', `http://15.235.246.137:${3000 + slotNum}`);
-    }
-
-    // রিভার্স প্রক্সি প্রিভিউ উইন্ডো ওপেন
-    function openMonitorWindow(slotNum) {
-      const clean = getCleanProxyUrl(slotNum);
-      window.open(`${clean}/`, `ProxyWindow_${slotNum}`, 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no,resizable=yes');
-    }
-
-    // মেইন গুগল অ্যাকাউন্ট লগইন উইন্ডো (VNC) ওপেন - ক্লিন URL যাতে হ্যাং বা লোডিং সমস্যা না হয়
-    function openMainLoginWindow(slotNum) {
-      const clean = getCleanLoginUrl(slotNum);
-      window.open(`${clean}/`, `MainLoginWindow_${slotNum}`, 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no,resizable=yes');
-    }
-
-    function setMonitorBadge(slotNum, state, metaText) {
+    function setBrowserBadge(slotNum, statusType, metaText) {
       const badge = document.getElementById(`mon-status-${slotNum}`);
       const meta = document.getElementById(`mon-meta-${slotNum}`);
       if (badge) {
-        if (state === 'active') {
+        if (statusType === 'logged_in') {
           badge.className = "text-[10px] bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded-full font-mono font-bold";
-          badge.textContent = "SYNCED 24/7";
-        } else if (state === 'syncing') {
-          badge.className = "text-[10px] bg-cyan-950 text-cyan-300 px-2 py-0.5 rounded-full font-mono font-bold";
-          badge.textContent = "SYNCING...";
-        } else if (state === 'logging_out') {
-          badge.className = "text-[10px] bg-red-950 text-red-300 px-2 py-0.5 rounded-full font-mono font-bold";
-          badge.textContent = "LOGGING OUT...";
-        } else if (state === 'inactive') {
+          badge.textContent = "LOGGED IN 24/7";
+        } else if (statusType === 'busy') {
+          badge.className = "text-[10px] bg-blue-950 text-blue-300 px-2 py-0.5 rounded-full font-mono font-bold";
+          badge.textContent = "GENERATING...";
+        } else if (statusType === 'login_needed') {
           badge.className = "text-[10px] bg-amber-950 text-amber-300 px-2 py-0.5 rounded-full font-mono font-bold";
           badge.textContent = "LOGIN NEEDED";
         } else {
@@ -695,146 +745,136 @@
       }
     }
 
-    async function checkProxyStatus(slotNum) {
-      const proxyUrl = getCleanProxyUrl(slotNum);
-      if (!proxyUrl) return;
-      try {
-        const res = await fetch(`${proxyUrl}/__proxy_status__`, { method: 'GET', cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (data.active) {
-          setMonitorBadge(slotNum, 'active', `Active 24/7 • ${data.cookies || 0} cookies locked`);
-        } else {
-          setMonitorBadge(slotNum, 'inactive', `Logged Out • Click Main Login & Sync`);
-        }
-      } catch (err) {
-        setMonitorBadge(slotNum, 'offline', `Status unreachable (Check proxy URL)`);
-      }
+    function openBrowserLoginWindow(slotNum) {
+      const raw = document.getElementById(`login-url-${slotNum}`).value.trim();
+      const targetUrl = raw || PERMANENT_LINKS[`vnc${slotNum}`];
+      window.open(targetUrl, `VpsBrowser_${slotNum}`, 'width=1366,height=780,menubar=no,toolbar=no,location=no,status=no,resizable=yes');
+      showToast(`Browser ${slotNum} উইন্ডো ওপেন হয়েছে — Google Flow লগইন করুন`);
     }
 
-    // মেইন অ্যাকাউন্ট লগইন করার পর সরাসরি রিভার্স প্রক্সিতে সিঙ্ক বাটন ফাংশন
-    async function syncMonitorToProxy(slotNum) {
-      const proxyUrl = getCleanProxyUrl(slotNum);
-      const btn = document.getElementById(`sync-btn-${slotNum}`);
-      if (!proxyUrl) {
-        showToast(`Server ${slotNum}-এর Reverse Proxy URL দিন!`);
-        return;
-      }
+    function confirmSlotLogout(slotNum) {
+      openCustomConfirm(
+        `Logout Browser ${slotNum} Google Account?`,
+        `Browser ${slotNum}-এর Google Flow অ্যাকাউন্টটি লগআউট হয়ে যাবে। পরবর্তীতে আবার "Login Browser" বাটনে ক্লিক করে লগইন করতে পারবেন।`,
+        async () => {
+          const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
+          const btn = document.getElementById(`logout-btn-${slotNum}`);
+          if (btn) btn.disabled = true;
+          try {
+            const res = await fetch(`${workerUrl}/api/v1/slots/${slotNum}/logout`, { method: 'POST' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            await db.collection('server_slots').doc(`slot_${slotNum}`).set({
+              proxyActive: false,
+              lastLoggedOutAt: Date.now()
+            }, { merge: true });
+            setBrowserBadge(slotNum, 'login_needed', 'Logged out • Click Login Browser');
+            showToast(`Browser ${slotNum} সফলভাবে লগআউট হয়েছে!`);
+          } catch (err) {
+            showToast(`Logout error: ${err.message}`);
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        }
+      );
+    }
 
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Syncing...</span>`;
-        renderIcons();
-      }
-      setMonitorBadge(slotNum, 'syncing', `Syncing cookies from Server ${slotNum}...`);
+    async function activateServerSlot(slotNum) {
+      const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
+      const loginUrl = document.getElementById(`login-url-${slotNum}`).value.trim() || PERMANENT_LINKS[`vnc${slotNum}`];
+      await db.collection('server_slots').doc(`slot_${slotNum}`).set({
+        slotNumber: slotNum,
+        url: workerUrl,
+        loginUrl: loginUrl,
+        proxyActive: true,
+        lastSyncedAt: Date.now()
+      }, { merge: true });
+      showToast(`Browser ${slotNum} সক্রিয় করা হয়েছে!`);
+      checkAllVpsSlots();
+    }
 
-      try {
-        const res = await fetch(`${proxyUrl}/__sync_now__`, {
-          method: 'POST',
-          cache: 'no-store'
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+    async function pauseServerSlot(slotNum) {
+      await db.collection('server_slots').doc(`slot_${slotNum}`).set({
+        proxyActive: false
+      }, { merge: true });
+      showToast(`Browser ${slotNum} সাময়িক পজ রাখা হয়েছে`);
+    }
 
-        await db.collection('server_slots').doc(`slot_${slotNum}`).set({
-          slotNumber: slotNum,
-          port: 4050 + slotNum,
-          url: proxyUrl,
-          loginUrl: getCleanLoginUrl(slotNum),
-          proxyActive: Boolean(data.active),
-          syncedCookies: data.cookies || 0,
-          lastSyncedAt: Date.now()
+    async function applyPermanentDefaults() {
+      const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
+      document.getElementById('global-tunnel-url').value = workerUrl;
+
+      for (let i = 1; i <= 3; i++) {
+        const vncUrl = PERMANENT_LINKS[`vnc${i}`];
+        document.getElementById(`mon-url-${i}`).value = workerUrl;
+        document.getElementById(`login-url-${i}`).value = vncUrl;
+        await db.collection('server_slots').doc(`slot_${i}`).set({
+          slotNumber: i,
+          url: workerUrl,
+          loginUrl: vncUrl,
+          proxyActive: true
         }, { merge: true });
-
-        if (data.active) {
-          setMonitorBadge(slotNum, 'active', `Active 24/7 • ${data.cookies || 0} cookies locked`);
-          showToast(`Server ${slotNum} সফলভাবে ২৪/৭ সেশনের জন্য সিঙ্ক হয়েছে (${data.cookies} cookies)!`);
-        } else {
-          setMonitorBadge(slotNum, 'inactive', `Login needed • ${data.cookies || 0} cookies`);
-          showToast(`Server ${slotNum}-এ গুগল লগইন পাওয়া যায়নি! আগে "Main Login" দিয়ে লগইন করুন।`);
-        }
-      } catch (err) {
-        setMonitorBadge(slotNum, 'offline', `Sync failed: ${err.message}`);
-        showToast(`Server ${slotNum} সিঙ্ক ব্যর্থ হয়েছে!`);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sync Proxy</span>`;
-          renderIcons();
-        }
       }
+      showToast('পার্মানেন্ট HTTPS লিংক ৩টি ব্রাউজারে সেভ হয়েছে!');
+      checkAllVpsSlots();
     }
 
-    async function syncAllMonitorsToProxy() {
-      const btn = document.getElementById('sync-all-btn');
-      if (btn) btn.disabled = true;
-      await Promise.all([1, 2, 3].map(n => syncMonitorToProxy(n)));
-      if (btn) btn.disabled = false;
-    }
+    async function checkAllVpsSlots() {
+      const candidateUrls = [1, 2, 3]
+        .map(n => normalizeUrl(document.getElementById(`mon-url-${n}`).value, PERMANENT_LINKS.workerUrl))
+        .filter(Boolean);
+      const uniqueUrls = [...new Set(candidateUrls)];
 
-    // ================= আসল সার্ভার ও প্রক্সি লগ-আউট ফাংশন (শুধু এই বাটনে চাপলেই লগআউট হবে) =================
-    async function logoutMonitorAccount(slotNum) {
-      if (!confirm(`Server ${slotNum}-এর গুগল অ্যাকাউন্টটি সম্পূর্ণ লগ আউট করতে চান? লগআউট করলে পুনরায় "Main Login" দিয়ে লগইন করতে হবে।`)) {
-        return;
-      }
-
-      const proxyUrl = getCleanProxyUrl(slotNum);
-      const btn = document.getElementById(`logout-btn-${slotNum}`);
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Logging out...</span>`;
-        renderIcons();
-      }
-      setMonitorBadge(slotNum, 'logging_out', `Logging out Server ${slotNum}...`);
-
-      try {
-        const res = await fetch(`${proxyUrl}/__logout_now__`, {
-          method: 'POST',
-          cache: 'no-store'
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        await db.collection('server_slots').doc(`slot_${slotNum}`).set({
-          proxyActive: false,
-          syncedCookies: 0,
-          logout_google_trigger: Date.now()
-        }, { merge: true });
-
-        setMonitorBadge(slotNum, 'inactive', `Logged Out by Admin`);
-        showToast(`Server ${slotNum}-এর অ্যাকাউন্ট সফলভাবে লগ আউট সম্পন্ন হয়েছে!`);
-      } catch (err) {
-        setMonitorBadge(slotNum, 'offline', `Logout error: ${err.message}`);
-        showToast("লগ আউট ত্রুটি: " + err.message);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = `<i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Logout Account</span>`;
-          renderIcons();
+      for (const baseUrl of uniqueUrls) {
+        try {
+          const res = await fetch(`${baseUrl}/api/v1/slots`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (Array.isArray(data.slots)) {
+            for (const s of data.slots) {
+              const slotNum = s.slot;
+              const slotUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
+              if (slotUrl === baseUrl) {
+                if (!s.online) {
+                  setBrowserBadge(slotNum, 'offline', 'Chrome offline on VPS');
+                } else if (s.busy) {
+                  setBrowserBadge(slotNum, 'busy', 'Currently generating video...');
+                } else if (s.loggedIn) {
+                  setBrowserBadge(slotNum, 'logged_in', 'Online 24/7 • Google Flow Ready');
+                } else {
+                  setBrowserBadge(slotNum, 'login_needed', 'Online • Click Login Browser to sign in');
+                }
+              }
+            }
+          }
+        } catch (err) {
+          [1, 2, 3].forEach(n => {
+            if (normalizeUrl(document.getElementById(`mon-url-${n}`).value, PERMANENT_LINKS.workerUrl) === baseUrl) {
+              setBrowserBadge(n, 'offline', `Caddy/Worker unreachable (${err.message})`);
+            }
+          });
         }
       }
     }
 
     async function saveManualUrls() {
       for (let i = 1; i <= 3; i++) {
-        const proxyVal = document.getElementById(`mon-url-${i}`).value.trim();
-        const loginVal = document.getElementById(`login-url-${i}`).value.trim();
-        const payload = {
+        const proxyVal = normalizeUrl(document.getElementById(`mon-url-${i}`).value, PERMANENT_LINKS.workerUrl);
+        const loginVal = document.getElementById(`login-url-${i}`).value.trim() || PERMANENT_LINKS[`vnc${i}`];
+        document.getElementById(`mon-url-${i}`).value = proxyVal;
+        document.getElementById(`login-url-${i}`).value = loginVal;
+        await db.collection('server_slots').doc(`slot_${i}`).set({
           slotNumber: i,
-          port: 4050 + i
-        };
-        if (proxyVal) payload.url = normalizeUrl(proxyVal, '');
-        if (loginVal) payload.loginUrl = normalizeUrl(loginVal, '');
-        if (proxyVal || loginVal) {
-          await db.collection('server_slots').doc(`slot_${i}`).set(payload, { merge: true });
-        }
+          url: proxyVal,
+          loginUrl: loginVal
+        }, { merge: true });
       }
-      showToast("Monitor & Login URLs Saved to Database!");
-      [1, 2, 3].forEach(n => checkProxyStatus(n));
+      showToast("All Permanent Server URLs Saved!");
+      checkAllVpsSlots();
     }
 
     const TAB_TITLES = {
       customers: 'Customer & Subscription Management',
-      monitors: '3-Monitor Reverse Proxy & Sync Hub',
+      monitors: '3-Browser Engine Hub & Direct Login',
       maintenance: 'Maintenance Hub',
       models: 'AI Model Controls',
       team: 'Moderator Admins',
@@ -854,9 +894,7 @@
       });
       const titleEl = document.getElementById('tab-title');
       if (titleEl && TAB_TITLES[t]) titleEl.textContent = TAB_TITLES[t];
-      if (t === 'monitors') {
-        [1, 2, 3].forEach(n => checkProxyStatus(n));
-      }
+      if (t === 'monitors') checkAllVpsSlots();
       renderIcons();
     }
 
@@ -865,18 +903,22 @@
     let allMods = [];
     let isPrivacyOn = false;
 
-    async function resetCustomerSession(uid) {
-      if (confirm("এই গ্রাহকের ডিভাইস লিংক ও সংরক্ষিত প্রজেক্ট রিসেট করতে চান?")) {
-        try {
-          await db.collection('users').doc(uid).update({
-            activeDevices: [],
-            assignedProjectUrl: ""
-          });
-          showToast("গ্রাহকের সেশন ও প্রজেক্ট রিসেট সম্পন্ন হয়েছে!");
-        } catch(err) {
-          showToast("রিসেট ত্রুটি: " + err.message);
+    function resetCustomerSession(uid) {
+      openCustomConfirm(
+        "Reset Customer Session?",
+        "এই গ্রাহকের ডিভাইস লিংক ও সংরক্ষিত প্রজেক্ট রিসেট করতে চান?",
+        async () => {
+          try {
+            await db.collection('users').doc(uid).update({
+              activeDevices: [],
+              assignedProjectUrl: ""
+            });
+            showToast("গ্রাহকের সেশন ও প্রজেক্ট রিসেট সম্পন্ন হয়েছে!");
+          } catch(err) {
+            showToast("রিসেট ত্রুটি: " + err.message);
+          }
         }
-      }
+      );
     }
 
     function startAdminSync() {
@@ -890,15 +932,39 @@
           if (num >= 1 && num <= 3) {
             const monInput = document.getElementById(`mon-url-${num}`);
             const loginInput = document.getElementById(`login-url-${num}`);
-            if (monInput && s.url && document.activeElement !== monInput) {
+            const globalInput = document.getElementById('global-tunnel-url');
+            if (monInput && s.url && !s.url.includes('trycloudflare.com') && document.activeElement !== monInput) {
               monInput.value = s.url;
+              if (num === 1 && globalInput && document.activeElement !== globalInput) {
+                globalInput.value = s.url;
+              }
             }
-            if (loginInput && s.loginUrl && document.activeElement !== loginInput) {
+            if (loginInput && s.loginUrl && !s.loginUrl.includes('trycloudflare.com') && document.activeElement !== loginInput) {
               loginInput.value = s.loginUrl;
             }
-            if (s.url) checkProxyStatus(num);
           }
         });
+      }, err => console.warn(err)));
+
+      adminUnsubs.push(db.collection('video_jobs').onSnapshot(snap => {
+        const jobs = [];
+        snap.forEach(d => jobs.push(d.data()));
+        jobs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const tbody = document.getElementById('jobs-table-body');
+        if (!tbody) return;
+        tbody.innerHTML = jobs.slice(0, 15).map(j => `
+          <tr>
+            <td class="py-2.5 px-3 font-medium text-white">${j.userEmail || ''}</td>
+            <td class="py-2.5 px-3 text-zinc-300 max-w-xs truncate">${j.prompt || ''}</td>
+            <td class="py-2.5 px-3 text-purple-300">${j.model || ''} · ${j.ratio || ''} · ${j.resolution || ''}</td>
+            <td class="py-2.5 px-3 font-mono text-zinc-400">Browser ${j.serverSlot || 1}</td>
+            <td class="py-2.5 px-3 text-right">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status === 'completed' ? 'bg-emerald-950 text-emerald-400' : 'bg-amber-950 text-amber-300'}">
+                ${(j.status || 'processing').toUpperCase()}
+              </span>
+            </td>
+          </tr>
+        `).join('') || `<tr><td colspan="5" class="p-4 text-center text-zinc-500">No video generation jobs yet.</td></tr>`;
       }, err => console.warn(err)));
 
       adminUnsubs.push(db.collection('users').onSnapshot(snap => {
@@ -941,10 +1007,10 @@
       const btn = document.getElementById('btn-toggle-privacy');
       if (active) {
         txt.textContent = "Privacy ACTIVE";
-        btn.className = "flex-1 sm:flex-none px-3.5 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 text-xs font-semibold rounded-xl flex items-center justify-center space-x-1.5 transition";
+        btn.className = "px-3.5 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 text-xs font-semibold rounded-xl flex items-center justify-center space-x-1.5 transition";
       } else {
         txt.textContent = "Enable Privacy Shield";
-        btn.className = "flex-1 sm:flex-none px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold rounded-xl flex items-center justify-center space-x-1.5 transition";
+        btn.className = "px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold rounded-xl flex items-center justify-center space-x-1.5 transition";
       }
     }
 
@@ -965,7 +1031,7 @@
         isPrivacyOn = false;
         updatePrivacyUI(false);
         await db.collection('settings').doc('admin_privacy').set({ active: false, time: Date.now() });
-        showToast("Ultra Account Published Live!");
+        showToast("Ultra Studio Published Live!");
       } catch (err) {
         showToast("ত্রুটি: " + err.message);
       }
@@ -1086,11 +1152,11 @@
       await db.collection('users').doc(uid).update({ active: !act });
       showToast("Status updated!");
     }
-    async function deleteUser(uid) {
-      if (confirm("Delete customer?")) {
+    function deleteUser(uid) {
+      openCustomConfirm("Delete Customer?", "এই কাস্টমার অ্যাকাউন্টটি স্থায়ীভাবে মুছে ফেলতে চান?", async () => {
         await db.collection('users').doc(uid).delete();
         showToast("Deleted!");
-      }
+      });
     }
 
     async function saveSiteBranding() {
@@ -1151,8 +1217,8 @@
       }
     }
 
-    async function deleteModerator(id) {
-      if (confirm("Delete this moderator?")) {
+    function deleteModerator(id) {
+      openCustomConfirm("Delete Moderator?", "এই মডারেটর অ্যাকাউন্টটি ডিলিট করতে চান?", async () => {
         let targetEmail = '';
         try {
           const docSnap = await db.collection('moderators').doc(id).get();
@@ -1172,7 +1238,7 @@
           if (delPromises.length) await Promise.all(delPromises);
         }
         showToast("Moderator removed!");
-      }
+      });
     }
 
     function renderModelsList() {
@@ -1203,11 +1269,11 @@
       await db.collection('models').doc(docId).update({ active: !act });
       showToast("Model updated!");
     }
-    async function deleteModel(docId) {
-      if (confirm("Delete model?")) {
+    function deleteModel(docId) {
+      openCustomConfirm("Delete Model?", "এই AI মডেলটি তালিকা থেকে মুছে ফেলতে চান?", async () => {
         await db.collection('models').doc(docId).delete();
         showToast("Model deleted!");
-      }
+      });
     }
     async function openAddModelModal() {
       const name = prompt("Model Display Name:");
