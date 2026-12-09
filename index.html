@@ -179,22 +179,22 @@
           </div>
         </section>
 
-        <!-- ================= TAB: 3-BROWSER ENGINE HUB & PERMANENT HTTPS LINKS ================= -->
+        <!-- ================= TAB: 3-BROWSER ENGINE HUB, PROXIES & LOGOUT ================= -->
         <section id="section-monitors" class="hidden space-y-5">
           <div class="bg-[#151519] border border-amber-500/20 p-4 sm:p-5 rounded-2xl space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
               <div>
                 <h3 class="text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-2">
                   <i data-lucide="server" class="w-4 h-4"></i>
-                  <span>২৪/৭ ৩টি ক্রোম ব্রাউজার ও পার্মানেন্ট HTTPS লিংক হাব</span>
+                  <span>২৪/৭ ৩টি ক্রোম ব্রাউজার, রেসিডেন্সিয়াল প্রক্সি ও লগইন/লগআউট হাব</span>
                 </h3>
-                <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">নিচের সবগুলো লিংক পার্মানেন্ট — সার্ভার রিবুট হলেও কখনো পরিবর্তন হবে না। <b>Login Browser</b> চেপে মেইন অ্যাকাউন্ট লগইন করুন।</p>
+                <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">প্রতিটি ব্রাউজারে আপনার রেসিডেন্সিয়াল প্রক্সি (<code class="text-cyan-300">ip:port:user:pass</code>) বসিয়ে <b>Save & Apply Proxies</b> চাপুন, এরপর <b>Login Browser</b> দিয়ে Google Flow লগইন করুন।</p>
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
                 <button onclick="checkAllVpsSlots()" class="px-3.5 py-2 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/40 text-xs font-semibold rounded-xl flex items-center space-x-1.5 transition">
                   <i data-lucide="activity" class="w-3.5 h-3.5"></i>
-                  <span>Check Live Status</span>
+                  <span>Check Live Status & IP</span>
                 </button>
                 <button id="btn-toggle-privacy" onclick="toggleAdminPrivacy()" class="px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold rounded-xl flex items-center justify-center space-x-1.5 transition">
                   <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
@@ -215,9 +215,9 @@
               </div>
               <input type="text" id="global-tunnel-url" value="https://15-235-246-137.sslip.io"
                 class="flex-1 bg-[#111114] border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-blue-400">
-              <button type="button" onclick="applyPermanentDefaults()"
+              <button type="button" onclick="saveProxiesAndUrls()"
                 class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg transition shrink-0">
-                Apply & Save All 3
+                Save & Apply Proxies
               </button>
             </div>
 
@@ -225,16 +225,20 @@
               <!-- BROWSER 1 -->
               <div class="bg-black/60 p-3.5 rounded-xl border border-blue-500/40 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-blue-400">Browser 1 (Permanent)</span>
+                  <span class="text-xs font-bold text-blue-400">Browser 1</span>
                   <span id="mon-status-1" class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono font-bold">CHECKING</span>
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-zinc-400 font-medium">Permanent Worker API URL</label>
-                  <input type="text" id="mon-url-1" value="https://15-235-246-137.sslip.io" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-blue-500/60">
+                  <label class="block text-[10px] text-cyan-300 font-medium">Residential Proxy (ip:port:user:pass)</label>
+                  <input type="text" id="proxy-inp-1" placeholder="123.45.67.89:8080:user:pass" class="w-full bg-[#111114] border border-cyan-500/30 rounded-lg px-2.5 py-1.5 text-xs text-cyan-200 font-mono focus:outline-none focus:border-cyan-400">
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-amber-400/90 font-medium">Permanent Browser 1 Login URL</label>
-                  <input type="text" id="login-url-1" value="https://vnc1.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500/60">
+                  <label class="block text-[10px] text-zinc-400 font-medium">Permanent Worker API URL</label>
+                  <input type="text" id="mon-url-1" value="https://15-235-246-137.sslip.io" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none">
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] text-amber-400/90 font-medium">Browser 1 VNC Login URL</label>
+                  <input type="text" id="login-url-1" value="https://vnc1.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-0.5">
                   <button type="button" onclick="openBrowserLoginWindow(1)" class="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
@@ -256,22 +260,26 @@
                     <span>Pause Slot</span>
                   </button>
                 </div>
-                <div id="mon-meta-1" class="text-[10px] text-zinc-500 font-mono truncate">Status: Waiting for check...</div>
+                <div id="mon-meta-1" class="text-[10px] text-zinc-400 font-mono truncate">IP: Checking...</div>
               </div>
 
               <!-- BROWSER 2 -->
               <div class="bg-black/60 p-3.5 rounded-xl border border-purple-500/40 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-purple-400">Browser 2 (Permanent)</span>
+                  <span class="text-xs font-bold text-purple-400">Browser 2</span>
                   <span id="mon-status-2" class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono font-bold">CHECKING</span>
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-zinc-400 font-medium">Permanent Worker API URL</label>
-                  <input type="text" id="mon-url-2" value="https://15-235-246-137.sslip.io" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-purple-500/60">
+                  <label class="block text-[10px] text-cyan-300 font-medium">Residential Proxy (ip:port:user:pass)</label>
+                  <input type="text" id="proxy-inp-2" placeholder="123.45.67.90:8080:user:pass" class="w-full bg-[#111114] border border-cyan-500/30 rounded-lg px-2.5 py-1.5 text-xs text-cyan-200 font-mono focus:outline-none focus:border-cyan-400">
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-amber-400/90 font-medium">Permanent Browser 2 Login URL</label>
-                  <input type="text" id="login-url-2" value="https://vnc2.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500/60">
+                  <label class="block text-[10px] text-zinc-400 font-medium">Permanent Worker API URL</label>
+                  <input type="text" id="mon-url-2" value="https://15-235-246-137.sslip.io" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none">
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] text-amber-400/90 font-medium">Browser 2 VNC Login URL</label>
+                  <input type="text" id="login-url-2" value="https://vnc2.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-0.5">
                   <button type="button" onclick="openBrowserLoginWindow(2)" class="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
@@ -293,22 +301,26 @@
                     <span>Pause Slot</span>
                   </button>
                 </div>
-                <div id="mon-meta-2" class="text-[10px] text-zinc-500 font-mono truncate">Status: Waiting for check...</div>
+                <div id="mon-meta-2" class="text-[10px] text-zinc-400 font-mono truncate">IP: Checking...</div>
               </div>
 
               <!-- BROWSER 3 -->
               <div class="bg-black/60 p-3.5 rounded-xl border border-pink-500/40 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-pink-400">Browser 3 (Permanent)</span>
+                  <span class="text-xs font-bold text-pink-400">Browser 3</span>
                   <span id="mon-status-3" class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono font-bold">CHECKING</span>
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-zinc-400 font-medium">Permanent Worker API URL</label>
-                  <input type="text" id="mon-url-3" value="https://15-235-246-137.sslip.io" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-pink-500/60">
+                  <label class="block text-[10px] text-cyan-300 font-medium">Residential Proxy (ip:port:user:pass)</label>
+                  <input type="text" id="proxy-inp-3" placeholder="123.45.67.91:8080:user:pass" class="w-full bg-[#111114] border border-cyan-500/30 rounded-lg px-2.5 py-1.5 text-xs text-cyan-200 font-mono focus:outline-none focus:border-cyan-400">
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] text-amber-400/90 font-medium">Permanent Browser 3 Login URL</label>
-                  <input type="text" id="login-url-3" value="https://vnc3.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500/60">
+                  <label class="block text-[10px] text-zinc-400 font-medium">Permanent Worker API URL</label>
+                  <input type="text" id="mon-url-3" value="https://15-235-246-137.sslip.io" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none">
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] text-amber-400/90 font-medium">Browser 3 VNC Login URL</label>
+                  <input type="text" id="login-url-3" value="https://vnc3.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale" class="w-full bg-[#111114] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 font-mono focus:outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-0.5">
                   <button type="button" onclick="openBrowserLoginWindow(3)" class="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow">
@@ -330,14 +342,14 @@
                     <span>Pause Slot</span>
                   </button>
                 </div>
-                <div id="mon-meta-3" class="text-[10px] text-zinc-500 font-mono truncate">Status: Waiting for check...</div>
+                <div id="mon-meta-3" class="text-[10px] text-zinc-400 font-mono truncate">IP: Checking...</div>
               </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-end gap-2">
-              <button onclick="saveManualUrls()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs rounded-xl flex items-center space-x-1.5 transition shadow">
+              <button onclick="saveProxiesAndUrls()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs rounded-xl flex items-center space-x-1.5 transition shadow">
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                <span>Save Server Config to Database</span>
+                <span>Save Proxies & Server Config</span>
               </button>
             </div>
           </div>
@@ -814,6 +826,9 @@
         } else if (statusType === 'busy') {
           badge.className = "text-[10px] bg-blue-950 text-blue-300 px-2 py-0.5 rounded-full font-mono font-bold";
           badge.textContent = "GENERATING...";
+        } else if (statusType === 'logging_out') {
+          badge.className = "text-[10px] bg-red-950 text-red-300 px-2 py-0.5 rounded-full font-mono font-bold";
+          badge.textContent = "LOGGING OUT...";
         } else if (statusType === 'login_needed') {
           badge.className = "text-[10px] bg-amber-950 text-amber-300 px-2 py-0.5 rounded-full font-mono font-bold";
           badge.textContent = "LOGIN NEEDED";
@@ -834,24 +849,36 @@
       showToast(`Browser ${slotNum} উইন্ডো ওপেন হয়েছে — Google Flow লগইন করুন`);
     }
 
+    /* Reliable Google Account Logout directly from Admin Panel */
     function confirmSlotLogout(slotNum) {
       openCustomConfirm(
         `Logout Browser ${slotNum} Google Account?`,
-        `Browser ${slotNum}-এর Google Flow অ্যাকাউন্টটি লগআউট হয়ে যাবে। পরবর্তীতে আবার "Login Browser" বাটনে ক্লিক করে লগইন করতে পারবেন।`,
+        `Browser ${slotNum}-এর Google Flow অ্যাকাউন্টের সকল কুকি ও সেশন লগআউট হয়ে যাবে। পরবর্তীতে "Login Browser" চেপে নতুন অ্যাকাউন্ট লগইন করতে পারবেন।`,
         async () => {
           const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
           const btn = document.getElementById(`logout-btn-${slotNum}`);
           if (btn) btn.disabled = true;
+          setBrowserBadge(slotNum, 'logging_out', 'Clearing Google session & cookies...');
+
           try {
-            const res = await fetch(`${workerUrl}/api/v1/slots/${slotNum}/logout`, { method: 'POST' });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const res = await fetch(`${workerUrl}/api/v1/slots/${slotNum}/logout`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.ok === false) {
+              throw new Error(data.error || `HTTP ${res.status}`);
+            }
+
             await db.collection('server_slots').doc(`slot_${slotNum}`).set({
               proxyActive: false,
               lastLoggedOutAt: Date.now()
             }, { merge: true });
-            setBrowserBadge(slotNum, 'login_needed', 'Logged out • Click Login Browser');
+
+            setBrowserBadge(slotNum, 'login_needed', 'Logged Out • Click Login Browser');
             showToast(`Browser ${slotNum} সফলভাবে লগআউট হয়েছে!`);
           } catch (err) {
+            setBrowserBadge(slotNum, 'offline', `Logout failed: ${err.message}`);
             showToast(`Logout error: ${err.message}`);
           } finally {
             if (btn) btn.disabled = false;
@@ -863,10 +890,12 @@
     async function activateServerSlot(slotNum) {
       const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
       const loginUrl = document.getElementById(`login-url-${slotNum}`).value.trim() || PERMANENT_LINKS[`vnc${slotNum}`];
+      const proxyStr = document.getElementById(`proxy-inp-${slotNum}`).value.trim();
       await db.collection('server_slots').doc(`slot_${slotNum}`).set({
         slotNumber: slotNum,
         url: workerUrl,
         loginUrl: loginUrl,
+        proxyString: proxyStr,
         proxyActive: true,
         lastSyncedAt: Date.now()
       }, { merge: true });
@@ -881,82 +910,74 @@
       showToast(`Browser ${slotNum} সাময়িক পজ রাখা হয়েছে`);
     }
 
-    async function applyPermanentDefaults() {
+    async function saveProxiesAndUrls() {
       const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
       document.getElementById('global-tunnel-url').value = workerUrl;
 
+      const proxiesPayload = {
+        1: document.getElementById('proxy-inp-1').value.trim(),
+        2: document.getElementById('proxy-inp-2').value.trim(),
+        3: document.getElementById('proxy-inp-3').value.trim()
+      };
+
+      // 1. Push Residential Proxies directly to VPS /opt/flow-studio/proxies.conf
+      try {
+        await fetch(`${workerUrl}/api/v1/proxies`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ proxies: proxiesPayload })
+        });
+      } catch (e) {}
+
+      // 2. Save to Firestore
       for (let i = 1; i <= 3; i++) {
-        const vncUrl = PERMANENT_LINKS[`vnc${i}`];
-        document.getElementById(`mon-url-${i}`).value = workerUrl;
+        const slotUrl = normalizeUrl(document.getElementById(`mon-url-${i}`).value, workerUrl);
+        const vncUrl = document.getElementById(`login-url-${i}`).value.trim() || PERMANENT_LINKS[`vnc${i}`];
+        document.getElementById(`mon-url-${i}`).value = slotUrl;
         document.getElementById(`login-url-${i}`).value = vncUrl;
+
         await db.collection('server_slots').doc(`slot_${i}`).set({
           slotNumber: i,
-          url: workerUrl,
+          url: slotUrl,
           loginUrl: vncUrl,
+          proxyString: proxiesPayload[i],
           proxyActive: true
         }, { merge: true });
       }
-      showToast('পার্মানেন্ট HTTPS লিংক ৩টি ব্রাউজারে সেভ হয়েছে!');
+
+      showToast('Residential Proxies & URLs Saved!');
       checkAllVpsSlots();
     }
 
     async function checkAllVpsSlots() {
-      const candidateUrls = [1, 2, 3]
-        .map(n => normalizeUrl(document.getElementById(`mon-url-${n}`).value, PERMANENT_LINKS.workerUrl))
-        .filter(Boolean);
-      const uniqueUrls = [...new Set(candidateUrls)];
-
-      for (const baseUrl of uniqueUrls) {
-        try {
-          const res = await fetch(`${baseUrl}/api/v1/slots`, { cache: 'no-store' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          if (Array.isArray(data.slots)) {
-            for (const s of data.slots) {
-              const slotNum = s.slot;
-              const slotUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
-              if (slotUrl === baseUrl) {
-                if (!s.online) {
-                  setBrowserBadge(slotNum, 'offline', 'Chrome offline on VPS');
-                } else if (s.busy) {
-                  setBrowserBadge(slotNum, 'busy', 'Currently generating video...');
-                } else if (s.loggedIn) {
-                  setBrowserBadge(slotNum, 'logged_in', 'Online 24/7 • Google Flow Ready');
-                } else {
-                  setBrowserBadge(slotNum, 'login_needed', 'Online • Click Login Browser to sign in');
-                }
-              }
+      const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
+      try {
+        const res = await fetch(`${workerUrl}/api/v1/slots`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data.slots)) {
+          for (const s of data.slots) {
+            const slotNum = s.slot;
+            const ipTag = s.ip ? `IP: ${s.ip}` : 'IP: Unknown';
+            if (!s.online) {
+              setBrowserBadge(slotNum, 'offline', `Offline • ${ipTag}`);
+            } else if (s.busy) {
+              setBrowserBadge(slotNum, 'busy', `Generating video • ${ipTag}`);
+            } else if (s.loggedIn) {
+              setBrowserBadge(slotNum, 'logged_in', `Logged In • ${ipTag}`);
+            } else {
+              setBrowserBadge(slotNum, 'login_needed', `Login Needed • ${ipTag}`);
             }
           }
-        } catch (err) {
-          [1, 2, 3].forEach(n => {
-            if (normalizeUrl(document.getElementById(`mon-url-${n}`).value, PERMANENT_LINKS.workerUrl) === baseUrl) {
-              setBrowserBadge(n, 'offline', `Caddy/Worker unreachable (${err.message})`);
-            }
-          });
         }
+      } catch (err) {
+        [1, 2, 3].forEach(n => setBrowserBadge(n, 'offline', `Worker unreachable (${err.message})`));
       }
-    }
-
-    async function saveManualUrls() {
-      for (let i = 1; i <= 3; i++) {
-        const proxyVal = normalizeUrl(document.getElementById(`mon-url-${i}`).value, PERMANENT_LINKS.workerUrl);
-        const loginVal = document.getElementById(`login-url-${i}`).value.trim() || PERMANENT_LINKS[`vnc${i}`];
-        document.getElementById(`mon-url-${i}`).value = proxyVal;
-        document.getElementById(`login-url-${i}`).value = loginVal;
-        await db.collection('server_slots').doc(`slot_${i}`).set({
-          slotNumber: i,
-          url: proxyVal,
-          loginUrl: loginVal
-        }, { merge: true });
-      }
-      showToast("All Permanent Server URLs Saved!");
-      checkAllVpsSlots();
     }
 
     const TAB_TITLES = {
       customers: 'Customer & Subscription Management',
-      monitors: '3-Browser Engine Hub & Direct Login',
+      monitors: '3-Browser Engine Hub & Residential Proxies',
       maintenance: 'Maintenance Hub',
       models: 'AI Model Controls',
       team: 'Reseller & Moderator Accounts',
@@ -976,8 +997,27 @@
       });
       const titleEl = document.getElementById('tab-title');
       if (titleEl && TAB_TITLES[t]) titleEl.textContent = TAB_TITLES[t];
-      if (t === 'monitors') checkAllVpsSlots();
+      if (t === 'monitors') {
+        loadProxiesFromVps();
+        checkAllVpsSlots();
+      }
       renderIcons();
+    }
+
+    async function loadProxiesFromVps() {
+      const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
+      try {
+        const r = await fetch(`${workerUrl}/api/v1/proxies`, { cache: 'no-store' });
+        const d = await r.json();
+        if (d.ok && d.proxies) {
+          for (const n of [1, 2, 3]) {
+            const inp = document.getElementById(`proxy-inp-${n}`);
+            if (inp && d.proxies[n] && document.activeElement !== inp) {
+              inp.value = d.proxies[n];
+            }
+          }
+        }
+      } catch (e) {}
     }
 
     let allUsers = [];
@@ -1014,15 +1054,17 @@
           if (num >= 1 && num <= 3) {
             const monInput = document.getElementById(`mon-url-${num}`);
             const loginInput = document.getElementById(`login-url-${num}`);
+            const proxyInput = document.getElementById(`proxy-inp-${num}`);
             const globalInput = document.getElementById('global-tunnel-url');
             if (monInput && s.url && !s.url.includes('trycloudflare.com') && document.activeElement !== monInput) {
               monInput.value = s.url;
-              if (num === 1 && globalInput && document.activeElement !== globalInput) {
-                globalInput.value = s.url;
-              }
+              if (num === 1 && globalInput && document.activeElement !== globalInput) globalInput.value = s.url;
             }
             if (loginInput && s.loginUrl && !s.loginUrl.includes('trycloudflare.com') && document.activeElement !== loginInput) {
               loginInput.value = s.loginUrl;
+            }
+            if (proxyInput && s.proxyString && document.activeElement !== proxyInput) {
+              proxyInput.value = s.proxyString;
             }
           }
         });
@@ -1041,7 +1083,7 @@
             <td class="py-2.5 px-3 text-purple-300">${j.model || ''} · ${j.ratio || ''} · ${j.resolution || ''}</td>
             <td class="py-2.5 px-3 font-mono text-zinc-400">Browser ${j.serverSlot || 1}</td>
             <td class="py-2.5 px-3 text-right">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status === 'completed' ? 'bg-emerald-950 text-emerald-400' : 'bg-amber-950 text-amber-300'}">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status === 'completed' ? 'bg-emerald-950 text-emerald-400' : (j.status === 'failed' ? 'bg-red-950 text-red-400' : 'bg-amber-950 text-amber-300')}">
                 ${(j.status || 'processing').toUpperCase()}
               </span>
             </td>
@@ -1272,7 +1314,6 @@
       showToast(active ? "Maintenance mode ACTIVATED!" : "Maintenance mode DEACTIVATED!");
     }
 
-    /* ================= RESELLER & MODERATOR MANAGEMENT ================= */
     function renderModerators() {
       const tbody = document.getElementById('moderators-table-body');
       if (!tbody) return;
@@ -1332,11 +1373,7 @@
       });
 
       if (existingId) {
-        await db.collection('moderators').doc(existingId).update({
-          password: pass,
-          walletCredits,
-          active: true
-        });
+        await db.collection('moderators').doc(existingId).update({ password: pass, walletCredits, active: true });
         showToast("Reseller account & wallet updated!");
       } else {
         await db.collection('moderators').add({
@@ -1406,7 +1443,6 @@
       });
     }
 
-    /* ================= AI MODELS ================= */
     function renderModelsList() {
       const list = document.getElementById('models-list');
       list.innerHTML = '';
