@@ -1120,9 +1120,42 @@
 
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
-    try {
-      db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
-    } catch (e) {}
+
+    function withTimeout(promise, ms = 12000, label = 'সার্ভার রিকোয়েস্ট') {
+      let timerId = null;
+      const timeoutP = new Promise((_, reject) => {
+        timerId = setTimeout(() => reject(new Error(`${label} টাইমআউট হয়েছে (${Math.round(ms / 1000)}s)। ইন্টারনেট বা Firebase কোটা চেক করুন।`)), ms);
+      });
+      return Promise.race([promise, timeoutP]).finally(() => {
+        if (timerId) clearTimeout(timerId);
+      });
+    }
+
+    async function fetchWithTimeout(url, options = {}, ms = 8000) {
+      if (typeof AbortController === 'undefined') return fetch(url, options);
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), ms);
+      try {
+        return await fetch(url, { ...options, signal: ctrl.signal });
+      } finally {
+        clearTimeout(tid);
+      }
+    }
+
+    function formatFsError(err) {
+      const code = String(err?.code || '').toLowerCase();
+      const msg = String(err?.message || err || 'Unknown error');
+      if (code.includes('resource-exhausted') || msg.toLowerCase().includes('quota')) {
+        return 'Firebase দৈনিক কোটা পূর্ণ (resource-exhausted)!';
+      }
+      if (code.includes('permission-denied') || msg.toLowerCase().includes('insufficient permissions')) {
+        return 'Firestore পারমিশন আটকাচ্ছে (permission-denied)!';
+      }
+      if (code.includes('unavailable') || code.includes('deadline-exceeded')) {
+        return 'সার্ভার সংযোগ ধীর বা বিচ্ছিন্ন (' + code + ') — আবার চেষ্টা করুন।';
+      }
+      return msg;
+    }
 
     function escHtml(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
@@ -1286,6 +1319,14 @@
     let adminUnsubs = [];
     let modVerifyUnsub = null;
 
+    let activeAdminTab = 'customers';
+    const admDirtyTabs = { customers: false, team: false, monitors: false, models: false };
+    let admUsersRenderTimer = null;
+    let admTeamRenderTimer = null;
+    let admCacheWriteTimer = null;
+    let admSearchTimer = null;
+    let admSecondaryTimer = null;
+
     function stopAllAdminListeners() {
       if (modVerifyUnsub) {
         try { modVerifyUnsub(); } catch(e) {}
@@ -1295,6 +1336,11 @@
         clearInterval(reminderChimeTimer);
         reminderChimeTimer = null;
       }
+      if (admSecondaryTimer) { clearTimeout(admSecondaryTimer); admSecondaryTimer = null; }
+      if (admUsersRenderTimer) { clearTimeout(admUsersRenderTimer); admUsersRenderTimer = null; }
+      if (admTeamRenderTimer) { clearTimeout(admTeamRenderTimer); admTeamRenderTimer = null; }
+      if (admCacheWriteTimer) { clearTimeout(admCacheWriteTimer); admCacheWriteTimer = null; }
+      if (admSearchTimer) { clearTimeout(admSearchTimer); admSearchTimer = null; }
       adminUnsubs.forEach(fn => { try { fn(); } catch(e) {} });
       adminUnsubs = [];
     }
@@ -1459,10 +1505,10 @@
           setBrowserBadge(slotNum, 'logging_out', 'Clearing Google session & cookies...');
 
           try {
-            const res = await fetch(`${workerUrl}/api/v1/slots/${slotNum}/logout`, {
+            const res = await fetchWithTimeout(`${workerUrl}/api/v1/slots/${slotNum}/logout`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' }
-            });
+            }, 10000);
             const data = await res.json().catch(() => ({}));
             if (!res.ok || data.ok === false) {
               throw new Error(data.error || `HTTP ${res.status}`);
@@ -1486,69 +1532,83 @@
     }
 
     async function activateServerSlot(slotNum) {
-      const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
-      const loginUrl = document.getElementById(`login-url-${slotNum}`).value.trim() || PERMANENT_LINKS[`vnc${slotNum}`];
-      const proxyStr = document.getElementById(`proxy-inp-${slotNum}`).value.trim();
-      await db.collection('server_slots').doc(`slot_${slotNum}`).set({
-        slotNumber: slotNum,
-        url: workerUrl,
-        loginUrl: loginUrl,
-        proxyString: proxyStr,
-        proxyActive: true,
-        lastSyncedAt: Date.now()
-      }, { merge: true });
-      showToast(`Browser ${slotNum} সক্রিয় করা হয়েছে!`);
-      checkAllVpsSlots();
+      try {
+        const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
+        const loginUrl = document.getElementById(`login-url-${slotNum}`).value.trim() || PERMANENT_LINKS[`vnc${slotNum}`];
+        const proxyStr = document.getElementById(`proxy-inp-${slotNum}`).value.trim();
+        await withTimeout(db.collection('server_slots').doc(`slot_${slotNum}`).set({
+          slotNumber: slotNum,
+          url: workerUrl,
+          loginUrl: loginUrl,
+          proxyString: proxyStr,
+          proxyActive: true,
+          lastSyncedAt: Date.now()
+        }, { merge: true }), 10000, 'Slot সক্রিয়');
+        showToast(`Browser ${slotNum} সক্রিয় করা হয়েছে!`);
+        checkAllVpsSlots();
+      } catch (err) {
+        showToast(formatFsError(err), true);
+      }
     }
 
     async function pauseServerSlot(slotNum) {
-      await db.collection('server_slots').doc(`slot_${slotNum}`).set({
-        proxyActive: false
-      }, { merge: true });
-      showToast(`Browser ${slotNum} সাময়িক পজ রাখা হয়েছে`);
+      try {
+        await withTimeout(db.collection('server_slots').doc(`slot_${slotNum}`).set({
+          proxyActive: false
+        }, { merge: true }), 10000, 'Slot পজ');
+        showToast(`Browser ${slotNum} সাময়িক পজ রাখা হয়েছে`);
+      } catch (err) {
+        showToast(formatFsError(err), true);
+      }
     }
 
     async function saveProxiesAndUrls() {
-      const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
-      document.getElementById('global-tunnel-url').value = workerUrl;
-
-      const proxiesPayload = {
-        1: document.getElementById('proxy-inp-1').value.trim(),
-        2: document.getElementById('proxy-inp-2').value.trim(),
-        3: document.getElementById('proxy-inp-3').value.trim()
-      };
-
       try {
-        await fetch(`${workerUrl}/api/v1/proxies`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ proxies: proxiesPayload })
-        });
-      } catch (e) {}
+        const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
+        document.getElementById('global-tunnel-url').value = workerUrl;
 
-      for (let i = 1; i <= 3; i++) {
-        const slotUrl = normalizeUrl(document.getElementById(`mon-url-${i}`).value, workerUrl);
-        const vncUrl = document.getElementById(`login-url-${i}`).value.trim() || PERMANENT_LINKS[`vnc${i}`];
-        document.getElementById(`mon-url-${i}`).value = slotUrl;
-        document.getElementById(`login-url-${i}`).value = vncUrl;
+        const proxiesPayload = {
+          1: document.getElementById('proxy-inp-1').value.trim(),
+          2: document.getElementById('proxy-inp-2').value.trim(),
+          3: document.getElementById('proxy-inp-3').value.trim()
+        };
 
-        await db.collection('server_slots').doc(`slot_${i}`).set({
-          slotNumber: i,
-          url: slotUrl,
-          loginUrl: vncUrl,
-          proxyString: proxiesPayload[i],
-          proxyActive: true
-        }, { merge: true });
+        try {
+          await fetchWithTimeout(`${workerUrl}/api/v1/proxies`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ proxies: proxiesPayload })
+          }, 8000);
+        } catch (e) {}
+
+        const batch = db.batch();
+        for (let i = 1; i <= 3; i++) {
+          const slotUrl = normalizeUrl(document.getElementById(`mon-url-${i}`).value, workerUrl);
+          const vncUrl = document.getElementById(`login-url-${i}`).value.trim() || PERMANENT_LINKS[`vnc${i}`];
+          document.getElementById(`mon-url-${i}`).value = slotUrl;
+          document.getElementById(`login-url-${i}`).value = vncUrl;
+
+          batch.set(db.collection('server_slots').doc(`slot_${i}`), {
+            slotNumber: i,
+            url: slotUrl,
+            loginUrl: vncUrl,
+            proxyString: proxiesPayload[i],
+            proxyActive: true
+          }, { merge: true });
+        }
+        await withTimeout(batch.commit(), 10000, 'Proxy সেভ');
+
+        showToast('Residential Proxies & URLs Saved!');
+        checkAllVpsSlots();
+      } catch (err) {
+        showToast(formatFsError(err), true);
       }
-
-      showToast('Residential Proxies & URLs Saved!');
-      checkAllVpsSlots();
     }
 
     async function checkAllVpsSlots() {
       const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
       try {
-        const res = await fetch(`${workerUrl}/api/v1/slots`, { cache: 'no-store' });
+        const res = await fetchWithTimeout(`${workerUrl}/api/v1/slots`, { cache: 'no-store' }, 8000);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (Array.isArray(data.slots)) {
@@ -1581,6 +1641,7 @@
     };
 
     function switchTab(t) {
+      activeAdminTab = t;
       ['customers', 'monitors', 'maintenance', 'models', 'team', 'branding'].forEach(tab => {
         const sec = document.getElementById(`section-${tab}`);
         if (sec) sec.classList.toggle('hidden', tab !== t);
@@ -1593,17 +1654,29 @@
       });
       const titleEl = document.getElementById('tab-title');
       if (titleEl && TAB_TITLES[t]) titleEl.textContent = TAB_TITLES[t];
-      if (t === 'monitors') {
+      if (t === 'customers' && admDirtyTabs.customers) {
+        admDirtyTabs.customers = false;
+        renderUsers(document.getElementById('search-users').value);
+      } else if (t === 'team' && admDirtyTabs.team) {
+        admDirtyTabs.team = false;
+        renderModerators(true);
+        renderDuePaymentsTable(true);
+      } else if (t === 'models' && admDirtyTabs.models) {
+        admDirtyTabs.models = false;
+        renderModelsList();
+      } else if (t === 'monitors') {
+        if (admDirtyTabs.monitors) { admDirtyTabs.monitors = false; renderVideoJobsTable(); }
         loadProxiesFromVps();
         checkAllVpsSlots();
       }
-      renderIcons();
+      const secEl = document.getElementById(`section-${t}`);
+      renderIcons(secEl || document);
     }
 
     async function loadProxiesFromVps() {
       const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
       try {
-        const r = await fetch(`${workerUrl}/api/v1/proxies`, { cache: 'no-store' });
+        const r = await fetchWithTimeout(`${workerUrl}/api/v1/proxies`, { cache: 'no-store' }, 8000);
         const d = await r.json();
         if (d.ok && d.proxies) {
           for (const n of [1, 2, 3]) {
@@ -1630,12 +1703,57 @@
     let usersSnapshotArrived = false;
     let usersFallbackTimer = null;
 
+    let allVideoJobs = [];
     const ADM_CACHE_KEYS = {
-      users: 'flow_adm_cache_users_v1',
-      models: 'flow_adm_cache_models_v1',
-      mods: 'flow_adm_cache_mods_v1',
+      users: 'flow_adm_cache_users_v2',
+      models: 'flow_adm_cache_models_v2',
+      mods: 'flow_adm_cache_mods_v2',
       site: 'flow_adm_cache_site_v2'
     };
+
+    function getDocSortMs(u) {
+      if (!u) return 0;
+      if (typeof u.createdAtMs === 'number') return u.createdAtMs;
+      if (u.createdAt && typeof u.createdAt.toMillis === 'function') return u.createdAt.toMillis();
+      if (u.createdAt && typeof u.createdAt.seconds === 'number') return u.createdAt.seconds * 1000;
+      return 0;
+    }
+
+    function scheduleCacheSaveUsers() {
+      if (admCacheWriteTimer) clearTimeout(admCacheWriteTimer);
+      admCacheWriteTimer = setTimeout(() => {
+        try {
+          const newestFirst = [...allUsers].sort((a, b) => getDocSortMs(b) - getDocSortMs(a)).slice(0, 500);
+          localStorage.setItem(ADM_CACHE_KEYS.users, JSON.stringify(newestFirst));
+        } catch(e) {}
+      }, 350);
+    }
+
+    function scheduleAdminUsersRender() {
+      if (activeAdminTab !== 'customers') {
+        admDirtyTabs.customers = true;
+        return;
+      }
+      if (admUsersRenderTimer) clearTimeout(admUsersRenderTimer);
+      admUsersRenderTimer = setTimeout(() => {
+        admDirtyTabs.customers = false;
+        renderUsers(document.getElementById('search-users').value);
+      }, 90);
+    }
+
+    function scheduleAdminTeamRender() {
+      if (admTeamRenderTimer) clearTimeout(admTeamRenderTimer);
+      admTeamRenderTimer = setTimeout(() => {
+        updateAdminTeamBadges();
+        if (activeAdminTab === 'team') {
+          admDirtyTabs.team = false;
+          renderModerators(true);
+          renderDuePaymentsTable(true);
+        } else {
+          admDirtyTabs.team = true;
+        }
+      }, 90);
+    }
 
     function sanitizeDomain(raw) {
       let d = String(raw || '').trim().toLowerCase();
@@ -1756,18 +1874,21 @@
       if (btn) btn.disabled = true;
       updateAdmSyncBadge('Refreshing...', 'syncing');
       try {
-        const snap = await db.collection('users').get({ source: 'server' });
+        const snap = await withTimeout(db.collection('users').get(), 10000, 'কাস্টমার লোড');
         allUsers = [];
         snap.forEach(d => allUsers.push({ id: d.id, ...d.data() }));
+        allUsers.sort((a, b) => getDocSortMs(b) - getDocSortMs(a));
         usersSnapshotArrived = true;
-        try { localStorage.setItem(ADM_CACHE_KEYS.users, JSON.stringify(allUsers.slice(0, 500))); } catch(e) {}
+        scheduleCacheSaveUsers();
         renderUsers(document.getElementById('search-users').value);
-        renderModerators();
+        updateAdminTeamBadges();
+        if (activeAdminTab === 'team') renderModerators(true);
+        else admDirtyTabs.team = true;
         updateAdmSyncBadge(`Live • ${allUsers.length} Users`, 'live');
         showToast('কাস্টমার লিস্ট রিফ্রেশ হয়েছে!');
       } catch(err) {
         updateAdmSyncBadge('Sync Error', 'error');
-        showToast('লোড ত্রুটি: ' + (err.message || err), true);
+        showToast('লোড ত্রুটি: ' + formatFsError(err), true);
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -1791,70 +1912,133 @@
       );
     }
 
+    function renderVideoJobsTable() {
+      const tbody = document.getElementById('jobs-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = allVideoJobs.slice(0, 20).map(j => `
+        <tr>
+          <td class="py-2.5 px-3 font-medium text-white">${escHtml(j.userEmail || '')}</td>
+          <td class="py-2.5 px-3 text-zinc-300 max-w-xs truncate">${escHtml(j.prompt || '')}</td>
+          <td class="py-2.5 px-3 text-purple-300">${escHtml(j.model || '')} · ${escHtml(j.ratio || '')} · ${escHtml(j.resolution || '')}</td>
+          <td class="py-2.5 px-3 font-mono text-zinc-400">Browser ${escHtml(j.serverSlot || 1)}</td>
+          <td class="py-2.5 px-3 text-right">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status === 'completed' ? 'bg-emerald-950 text-emerald-400' : (j.status === 'failed' ? 'bg-red-950 text-red-400' : 'bg-amber-950 text-amber-300')}">
+              ${escHtml((j.status || 'processing').toUpperCase())}
+            </span>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="p-4 text-center text-zinc-500">No video generation jobs yet.</td></tr>`;
+    }
+
+    function attachDuePaymentsListener() {
+      const onSnap = (snap) => {
+        allDuePayments = [];
+        let newestPending = null;
+        snap.forEach(d => {
+          const item = { id: d.id, ...d.data() };
+          allDuePayments.push(item);
+          if (item.status === 'pending') {
+            if (initialPaymentsLoaded && !knownPendingIds.has(d.id)) {
+              newestPending = item;
+            }
+            knownPendingIds.add(d.id);
+          }
+        });
+        initialPaymentsLoaded = true;
+        allDuePayments.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        scheduleAdminTeamRender();
+        if (newestPending) triggerIncomingPaymentAlert(newestPending);
+      };
+
+      const unsub = db.collection('reseller_due_payments')
+        .orderBy('createdAtMs', 'desc')
+        .limit(60)
+        .onSnapshot(onSnap, err => {
+          console.warn('due payments ordered listener fallback:', err);
+          const fb = db.collection('reseller_due_payments').limit(60).onSnapshot(onSnap, e2 => console.warn(e2));
+          adminUnsubs.push(fb);
+        });
+      adminUnsubs.push(unsub);
+    }
+
+    function attachVideoJobsListener() {
+      const onSnap = (snap) => {
+        const jobs = [];
+        snap.forEach(d => jobs.push(d.data()));
+        jobs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        allVideoJobs = jobs;
+        if (activeAdminTab === 'monitors') {
+          admDirtyTabs.monitors = false;
+          renderVideoJobsTable();
+        } else {
+          admDirtyTabs.monitors = true;
+        }
+      };
+
+      const unsub = db.collection('video_jobs')
+        .orderBy('createdAt', 'desc')
+        .limit(25)
+        .onSnapshot(onSnap, err => {
+          console.warn('video_jobs ordered listener fallback:', err);
+          const fb = db.collection('video_jobs').limit(25).onSnapshot(onSnap, e2 => console.warn(e2));
+          adminUnsubs.push(fb);
+        });
+      adminUnsubs.push(unsub);
+    }
+
     function startAdminSync() {
-      adminUnsubs.forEach(fn => { try { fn(); } catch(e) {} });
-      adminUnsubs = [];
+      stopAllAdminListeners();
       initialPaymentsLoaded = false;
       knownPendingIds.clear();
       usersSnapshotArrived = false;
-      if (usersFallbackTimer) { clearTimeout(usersFallbackTimer); usersFallbackTimer = null; }
+      admDirtyTabs.customers = false;
+      admDirtyTabs.team = false;
+      admDirtyTabs.monitors = false;
+      admDirtyTabs.models = false;
 
-      // 1. Instant 0ms UI hydration from local cache while live Firestore connects
+      // 1. Instant UI hydration from local cache while live Firestore connects
       hydrateAdminCache();
       updateAdmSyncBadge(allUsers.length ? `Syncing • ${allUsers.length} Cached` : 'Syncing...', 'syncing');
 
-      // 2. PRIORITY STREAM 1: Customers (users) — attached FIRST so it never waits behind 10 other streams
+      // 2. PRIORITY STREAM 1: Customers (users) — direct server-synced listener, NO persistence rollback race
       adminUnsubs.push(db.collection('users').onSnapshot(snap => {
         usersSnapshotArrived = true;
-        if (usersFallbackTimer) { clearTimeout(usersFallbackTimer); usersFallbackTimer = null; }
         allUsers = [];
         snap.forEach(d => allUsers.push({ id: d.id, ...d.data() }));
-        try { localStorage.setItem(ADM_CACHE_KEYS.users, JSON.stringify(allUsers.slice(0, 500))); } catch(e) {}
-        renderUsers(document.getElementById('search-users').value);
-        renderModerators();
+        allUsers.sort((a, b) => getDocSortMs(b) - getDocSortMs(a));
+        scheduleCacheSaveUsers();
+        scheduleAdminUsersRender();
+        scheduleAdminTeamRender();
         updateAdmSyncBadge(`Live • ${allUsers.length} Users`, 'live');
       }, err => {
         console.warn('users onSnapshot error:', err);
         updateAdmSyncBadge('Read Error', 'error');
-        showToast('কাস্টমার লিস্ট লোড হয়নি: ' + (err.message || err), true);
+        showToast('কাস্টমার লিস্ট লোড হয়নি: ' + formatFsError(err), true);
       }));
-
-      // Fallback: if initial onSnapshot stalls >2.2s on cold connection, fetch directly from server
-      usersFallbackTimer = setTimeout(async () => {
-        if (usersSnapshotArrived) return;
-        try {
-          const snap = await db.collection('users').get({ source: 'server' });
-          if (usersSnapshotArrived) return;
-          usersSnapshotArrived = true;
-          allUsers = [];
-          snap.forEach(d => allUsers.push({ id: d.id, ...d.data() }));
-          try { localStorage.setItem(ADM_CACHE_KEYS.users, JSON.stringify(allUsers.slice(0, 500))); } catch(e) {}
-          renderUsers(document.getElementById('search-users').value);
-          renderModerators();
-          updateAdmSyncBadge(`Live • ${allUsers.length} Users`, 'live');
-        } catch(e) {
-          console.warn('users server fallback error:', e);
-        }
-      }, 2200);
 
       // 3. PRIORITY STREAM 2 & 3: Models & Resellers
       adminUnsubs.push(db.collection('models').onSnapshot(snap => {
         allModels = [];
         snap.forEach(d => allModels.push({ docId: d.id, ...d.data() }));
         try { localStorage.setItem(ADM_CACHE_KEYS.models, JSON.stringify(allModels)); } catch(e) {}
-        renderModelsList();
         updateModelDropdownOptions();
+        if (activeAdminTab === 'models') {
+          admDirtyTabs.models = false;
+          renderModelsList();
+        } else {
+          admDirtyTabs.models = true;
+        }
       }, err => console.warn('models listener error:', err)));
 
       adminUnsubs.push(db.collection('moderators').onSnapshot(snap => {
         allMods = [];
         snap.forEach(d => allMods.push({ id: d.id, ...d.data() }));
         try { localStorage.setItem(ADM_CACHE_KEYS.mods, JSON.stringify(allMods)); } catch(e) {}
-        renderModerators();
+        scheduleAdminTeamRender();
       }, err => console.warn('moderators listener error:', err)));
 
-      // 4. Stagger secondary listeners slightly so initial customer table renders immediately
-      const secondaryTimer = setTimeout(() => {
+      // 4. Stagger secondary listeners slightly so initial customer table draws smoothly
+      admSecondaryTimer = setTimeout(() => {
         if (!sessionStorage.getItem('flow_admin_role')) return;
 
         adminUnsubs.push(db.collection('settings').doc('site_config').onSnapshot(doc => {
@@ -1884,30 +2068,12 @@
           }
         }, err => console.warn(err)));
 
-        adminUnsubs.push(db.collection('reseller_due_payments').onSnapshot(snap => {
-          allDuePayments = [];
-          let newestPending = null;
-          snap.forEach(d => {
-            const item = { id: d.id, ...d.data() };
-            allDuePayments.push(item);
-            if (item.status === 'pending') {
-              if (initialPaymentsLoaded && !knownPendingIds.has(d.id)) {
-                newestPending = item;
-              }
-              knownPendingIds.add(d.id);
-            }
-          });
-          initialPaymentsLoaded = true;
-          allDuePayments.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-          renderDuePaymentsTable();
-          if (newestPending) {
-            triggerIncomingPaymentAlert(newestPending);
-          }
-        }, err => console.warn(err)));
+        attachDuePaymentsListener();
+        attachVideoJobsListener();
 
         if (reminderChimeTimer) clearInterval(reminderChimeTimer);
         reminderChimeTimer = setInterval(() => {
-          if (adminSoundEnabled && allDuePayments.some(p => p.status === 'pending')) {
+          if (!document.hidden && adminSoundEnabled && allDuePayments.some(p => p.status === 'pending')) {
             playPaymentChime(false);
           }
         }, 50000);
@@ -1933,27 +2099,6 @@
               }
             }
           });
-        }, err => console.warn(err)));
-
-        adminUnsubs.push(db.collection('video_jobs').onSnapshot(snap => {
-          const jobs = [];
-          snap.forEach(d => jobs.push(d.data()));
-          jobs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          const tbody = document.getElementById('jobs-table-body');
-          if (!tbody) return;
-          tbody.innerHTML = jobs.slice(0, 15).map(j => `
-            <tr>
-              <td class="py-2.5 px-3 font-medium text-white">${escHtml(j.userEmail || '')}</td>
-              <td class="py-2.5 px-3 text-zinc-300 max-w-xs truncate">${escHtml(j.prompt || '')}</td>
-              <td class="py-2.5 px-3 text-purple-300">${escHtml(j.model || '')} · ${escHtml(j.ratio || '')} · ${escHtml(j.resolution || '')}</td>
-              <td class="py-2.5 px-3 font-mono text-zinc-400">Browser ${escHtml(j.serverSlot || 1)}</td>
-              <td class="py-2.5 px-3 text-right">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status === 'completed' ? 'bg-emerald-950 text-emerald-400' : (j.status === 'failed' ? 'bg-red-950 text-red-400' : 'bg-amber-950 text-amber-300')}">
-                  ${escHtml((j.status || 'processing').toUpperCase())}
-                </span>
-              </td>
-            </tr>
-          `).join('') || `<tr><td colspan="5" class="p-4 text-center text-zinc-500">No video generation jobs yet.</td></tr>`;
         }, err => console.warn(err)));
 
         adminUnsubs.push(db.collection('settings').doc('reseller_packages').onSnapshot(doc => {
@@ -2003,8 +2148,7 @@
             updatePrivacyUI(isPrivacyOn);
           }
         }, err => console.warn(err)));
-      }, 100);
-      adminUnsubs.push(() => clearTimeout(secondaryTimer));
+      }, 150);
     }
 
     function updatePrivacyUI(active) {
@@ -2179,7 +2323,11 @@
       renderIcons(tbody);
     }
 
-    document.getElementById('search-users').addEventListener('input', (e) => renderUsers(e.target.value));
+    document.getElementById('search-users').addEventListener('input', (e) => {
+      const val = e.target.value;
+      if (admSearchTimer) clearTimeout(admSearchTimer);
+      admSearchTimer = setTimeout(() => renderUsers(val), 120);
+    });
 
     /* ================= ADMIN CREATE CUSTOMER MODAL (PAID PACKAGES + FREE TRIAL 1H/2H/3H) ================= */
     function syncAdmGeneratorButtons(mode, isEdit = false) {
@@ -2355,17 +2503,23 @@
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
 
       try {
-        // Check duplicate email for new accounts
+        // Check duplicate email for new accounts (instant memory check once live data is loaded!)
         if (!id) {
           const dupMem = allUsers.some(u => (u.email || '').trim().toLowerCase() === email);
           if (dupMem) {
             showToast('এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে!', true);
             return;
           }
-          const dupSnap = await db.collection('users').where('email', '==', email).get();
-          if (!dupSnap.empty) {
-            showToast('এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট তৈরি আছে!', true);
-            return;
+          if (!usersSnapshotArrived) {
+            const dupSnap = await withTimeout(
+              db.collection('users').where('email', '==', email).limit(1).get(),
+              7000,
+              'ইমেইল যাচাই'
+            );
+            if (!dupSnap.empty) {
+              showToast('এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট তৈরি আছে!', true);
+              return;
+            }
           }
         }
 
@@ -2374,7 +2528,8 @@
           const quotaCr = Number(document.getElementById('adm-trial-quota').value || 30);
           const exactExpIso = new Date(Date.now() + hrs * 60 * 60 * 1000).toISOString();
 
-          await db.collection('users').add({
+          const nowMs = Date.now();
+          await withTimeout(db.collection('users').add({
             email,
             password,
             assignedModel,
@@ -2390,8 +2545,9 @@
             blockedByDue: false,
             blockedByAdmin: false,
             blockedReason: '',
+            createdAtMs: nowMs,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
+          }), 12000, 'ট্রায়াল অ্যাকাউন্ট সেভ');
           closeUserModal();
           showToast(`${hrs}h Free Trial created!`);
           openAdmShareModalWithData({ email, password, assignedModel, credits: quotaCr, isTrial: true, trialDurationHours: hrs, expiryDate: exactExpIso });
@@ -2416,9 +2572,10 @@
         };
 
         if (id) {
-          await db.collection('users').doc(id).update(data);
+          await withTimeout(db.collection('users').doc(id).update(data), 12000, 'কাস্টমার আপডেট');
           showToast("Customer updated!");
         } else {
+          const nowMs = Date.now();
           const newDoc = {
             ...data,
             isTrial: false,
@@ -2430,16 +2587,17 @@
             blockedByDue: false,
             blockedByAdmin: false,
             blockedReason: '',
+            createdAtMs: nowMs,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           };
-          await db.collection('users').add(newDoc);
+          await withTimeout(db.collection('users').add(newDoc), 12000, 'পেইড অ্যাকাউন্ট সেভ');
           showToast("Customer created!");
           openAdmShareModalWithData(newDoc);
         }
         closeUserModal();
       } catch (err) {
         console.error('Admin user save error:', err);
-        showToast('সেভ ত্রুটি হয়েছে: ' + (err.message || err), true);
+        showToast('সেভ ত্রুটি: ' + formatFsError(err), true);
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = prevBtnText; }
       }
@@ -2536,30 +2694,35 @@
     }
 
     async function saveMaintenanceSettings() {
-      const active = document.getElementById('maint-toggle').checked;
-      const title = document.getElementById('maint-input-title').value.trim();
-      const message = document.getElementById('maint-input-msg').value.trim();
-
-      await db.collection('settings').doc('maintenance').set({ active, title, message });
-      showToast(active ? "Maintenance mode ACTIVATED!" : "Maintenance mode DEACTIVATED!");
+      try {
+        const active = document.getElementById('maint-toggle').checked;
+        const title = document.getElementById('maint-input-title').value.trim();
+        const message = document.getElementById('maint-input-msg').value.trim();
+        await withTimeout(db.collection('settings').doc('maintenance').set({ active, title, message }), 10000, 'মেইনটেন্যান্স সেভ');
+        showToast(active ? "Maintenance mode ACTIVATED!" : "Maintenance mode DEACTIVATED!");
+      } catch (err) {
+        showToast('সেভ ত্রুটি: ' + formatFsError(err), true);
+      }
     }
 
     /* ==================== RESELLER TIERS, PACKAGES & DUE SYSTEM ==================== */
     async function saveResellerPackages() {
-      const pkg1Credits = Math.max(100, Number(document.getElementById('pkg1-credits').value || 25000));
-      const pkg1PriceBdt = Math.max(1, Number(document.getElementById('pkg1-price').value || 500));
-      const pkg2Credits = Math.max(100, Number(document.getElementById('pkg2-credits').value || 45000));
-      const pkg2PriceBdt = Math.max(1, Number(document.getElementById('pkg2-price').value || 800));
-
-      await db.collection('settings').doc('reseller_packages').set({
-        pkg1Credits,
-        pkg1PriceBdt,
-        pkg2Credits,
-        pkg2PriceBdt,
-        updatedAt: Date.now()
-      }, { merge: true });
-
-      showToast(`প্যাকেজ রেট সেভ হয়েছে (${pkg1Credits.toLocaleString()} Cr = ৳${pkg1PriceBdt} | ${pkg2Credits.toLocaleString()} Cr = ৳${pkg2PriceBdt})!`);
+      try {
+        const pkg1Credits = Math.max(100, Number(document.getElementById('pkg1-credits').value || 25000));
+        const pkg1PriceBdt = Math.max(1, Number(document.getElementById('pkg1-price').value || 500));
+        const pkg2Credits = Math.max(100, Number(document.getElementById('pkg2-credits').value || 45000));
+        const pkg2PriceBdt = Math.max(1, Number(document.getElementById('pkg2-price').value || 800));
+        await withTimeout(db.collection('settings').doc('reseller_packages').set({
+          pkg1Credits,
+          pkg1PriceBdt,
+          pkg2Credits,
+          pkg2PriceBdt,
+          updatedAt: Date.now()
+        }, { merge: true }), 10000, 'প্যাকেজ রেট সেভ');
+        showToast(`প্যাকেজ রেট সেভ হয়েছে (${pkg1Credits.toLocaleString()} Cr = ৳${pkg1PriceBdt} | ${pkg2Credits.toLocaleString()} Cr = ৳${pkg2PriceBdt})!`);
+      } catch (err) {
+        showToast('সেভ ত্রুটি: ' + formatFsError(err), true);
+      }
     }
 
     function getTierMeta(tierRaw) {
@@ -2569,10 +2732,8 @@
       return { key: 'regular', label: 'REGULAR PANEL', defaultLimit: 0, badgeClass: 'bg-zinc-800 text-zinc-300 border-zinc-700' };
     }
 
-    function renderModerators() {
-      const tbody = document.getElementById('moderators-table-body');
+    function updateAdminTeamBadges() {
       let regCount = 0, vip2Count = 0, vip3Count = 0, totalDueAll = 0;
-
       allMods.forEach(m => {
         const meta = getTierMeta(m.panelTier);
         if (meta.key === 'vip3') vip3Count++;
@@ -2580,7 +2741,6 @@
         else regCount++;
         totalDueAll += Number(m.dueAmount ?? 0);
       });
-
       const kpiRes = document.getElementById('adm-kpi-resellers');
       const kpiSub = document.getElementById('adm-kpi-tiers-sub');
       const kpiDue = document.getElementById('adm-kpi-total-due');
@@ -2588,6 +2748,29 @@
       if (kpiSub) kpiSub.textContent = `${regCount} Regular · ${vip2Count} VIP 2 · ${vip3Count} VIP 3`;
       if (kpiDue) kpiDue.textContent = `৳${totalDueAll.toLocaleString()}`;
 
+      const badge = document.getElementById('admin-pending-due-badge');
+      const countLbl = document.getElementById('due-requests-count-label');
+      const kpiPend = document.getElementById('adm-kpi-pending-pay');
+      const pendingCount = allDuePayments.filter(p => p.status === 'pending').length;
+      if (kpiPend) kpiPend.textContent = pendingCount;
+      if (badge) {
+        if (pendingCount > 0) {
+          badge.textContent = `${pendingCount} PAY`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+      if (countLbl) countLbl.textContent = `${pendingCount} Pending`;
+    }
+
+    function renderModerators(force = false) {
+      updateAdminTeamBadges();
+      if (!force && activeAdminTab !== 'team') {
+        admDirtyTabs.team = true;
+        return;
+      }
+      const tbody = document.getElementById('moderators-table-body');
       if (!tbody) return;
       tbody.innerHTML = '';
       if (allMods.length === 0) {
@@ -2595,12 +2778,20 @@
         return;
       }
 
+      // Pre-count clients per reseller in O(N) instead of O(M*N)
+      const clientCounts = {};
+      allUsers.forEach(u => {
+        if (u.createdBy) clientCounts[u.createdBy] = (clientCounts[u.createdBy] || 0) + 1;
+      });
+
+      const frag = document.createDocumentFragment();
       allMods.forEach(m => {
         const isActive = m.active !== false;
         const meta = getTierMeta(m.panelTier);
         const dueLimit = m.dueLimitBdt !== undefined ? Number(m.dueLimitBdt) : meta.defaultLimit;
         const dueBdt = Number(m.dueAmount ?? 0);
-        const clientCount = allUsers.filter(u => u.createdBy === m.id).length;
+        const clientCount = clientCounts[m.id] || 0;
+        const safeId = escHtml(m.id);
 
         let dueStatusHtml = '';
         if (meta.key === 'regular' && dueLimit <= 0) {
@@ -2622,8 +2813,8 @@
         const tr = document.createElement('tr');
         tr.className = "hover:bg-zinc-900/40 transition";
         tr.innerHTML = `
-          <td class="py-3 px-4 font-medium text-white">${m.email}</td>
-          <td class="py-3 px-4 font-mono text-zinc-400">${m.password}</td>
+          <td class="py-3 px-4 font-medium text-white">${escHtml(m.email)}</td>
+          <td class="py-3 px-4 font-mono text-zinc-400">${escHtml(m.password || '')}</td>
           <td class="py-3 px-4">
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${meta.badgeClass}">${meta.label}</span>
           </td>
@@ -2635,35 +2826,26 @@
             </span>
           </td>
           <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-            <button onclick="openDueAdjustModal('${m.id}')" class="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 rounded-lg text-[11px] font-semibold transition">± Due / Tier</button>
-            ${dueBdt > 0 ? `<button onclick="clearResellerDueAndUnlock('${m.id}', ${dueBdt})" class="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 rounded-lg text-[11px] font-semibold transition">Clear Due</button>` : ''}
-            <button onclick="openEditResellerModal('${m.id}')" class="p-1.5 text-zinc-400 hover:text-white" title="Edit Reseller"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
-            <button onclick="toggleModerator('${m.id}', ${isActive})" class="p-1.5 text-zinc-400 hover:text-yellow-400" title="Block / Unblock"><i data-lucide="power" class="w-3.5 h-3.5"></i></button>
-            <button onclick="deleteModerator('${m.id}')" class="p-1.5 text-zinc-400 hover:text-red-400" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="openDueAdjustModal('${safeId}')" class="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 rounded-lg text-[11px] font-semibold transition">± Due / Tier</button>
+            ${dueBdt > 0 ? `<button type="button" onclick="clearResellerDueAndUnlock('${safeId}', ${dueBdt})" class="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 rounded-lg text-[11px] font-semibold transition">Clear Due</button>` : ''}
+            <button type="button" onclick="openEditResellerModal('${safeId}')" class="p-1.5 text-zinc-400 hover:text-white" title="Edit Reseller"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="toggleModerator('${safeId}', ${isActive})" class="p-1.5 text-zinc-400 hover:text-yellow-400" title="Block / Unblock"><i data-lucide="power" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="deleteModerator('${safeId}')" class="p-1.5 text-zinc-400 hover:text-red-400" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </td>
         `;
-        tbody.appendChild(tr);
+        frag.appendChild(tr);
       });
-      renderIcons();
+      tbody.appendChild(frag);
+      renderIcons(tbody);
     }
 
-    function renderDuePaymentsTable() {
-      const tbody = document.getElementById('due-payments-tbody');
-      const badge = document.getElementById('admin-pending-due-badge');
-      const countLbl = document.getElementById('due-requests-count-label');
-      const kpiPend = document.getElementById('adm-kpi-pending-pay');
-      const pendingCount = allDuePayments.filter(p => p.status === 'pending').length;
-
-      if (kpiPend) kpiPend.textContent = pendingCount;
-      if (badge) {
-        if (pendingCount > 0) {
-          badge.textContent = `${pendingCount} PAY`;
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
+    function renderDuePaymentsTable(force = false) {
+      updateAdminTeamBadges();
+      if (!force && activeAdminTab !== 'team') {
+        admDirtyTabs.team = true;
+        return;
       }
-      if (countLbl) countLbl.textContent = `${pendingCount} Pending`;
+      const tbody = document.getElementById('due-payments-tbody');
       if (!tbody) return;
 
       if (allDuePayments.length === 0) {
@@ -2674,6 +2856,7 @@
       tbody.innerHTML = allDuePayments.slice(0, 30).map(p => {
         const isPend = p.status === 'pending';
         const isDirect = p.paymentType === 'direct_account';
+        const safeId = escHtml(p.id);
         const typeBadge = isDirect
           ? `<span class="px-1.5 py-0.5 rounded bg-blue-500/15 border border-blue-500/35 text-[9px] font-bold text-blue-300 uppercase">Direct Account</span>`
           : `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[9px] font-bold text-amber-300 uppercase">Due Settlement</span>`;
@@ -2683,40 +2866,39 @@
           : (p.status === 'rejected' ? 'bg-red-950 text-red-400 border-red-900' : 'bg-amber-950 text-amber-300 border-amber-800');
         const dt = p.createdAtMs ? new Date(p.createdAtMs).toLocaleString() : 'Recent';
         const infoText = isDirect
-          ? `Client: ${p.targetCustomerEmail || '-'} (${Number(p.packageCredits || 0).toLocaleString()} Cr)`
-          : (p.note || 'Due Balance Payment');
+          ? `Client: ${escHtml(p.targetCustomerEmail || '-')} (${Number(p.packageCredits || 0).toLocaleString()} Cr)`
+          : escHtml(p.note || 'Due Balance Payment');
 
         return `
           <tr class="hover:bg-zinc-900/40 transition">
             <td class="py-2.5 px-3">
-              <div class="font-medium text-white">${p.resellerEmail || p.resellerId}</div>
+              <div class="font-medium text-white">${escHtml(p.resellerEmail || p.resellerId || '')}</div>
               <div class="mt-0.5">${typeBadge}</div>
             </td>
             <td class="py-2.5 px-3">
               <span class="font-mono font-bold text-emerald-300">৳${Number(p.amountBdt || 0).toLocaleString()}</span>
-              <span class="ml-1.5 uppercase text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">${p.gateway || 'bKash'}</span>
+              <span class="ml-1.5 uppercase text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">${escHtml(p.gateway || 'bKash')}</span>
             </td>
             <td class="py-2.5 px-3 font-mono">
-              <div class="text-white font-bold">${p.trxId || '-'}</div>
-              <div class="text-[10px] text-zinc-400">From: ${p.senderNumber || '-'}</div>
+              <div class="text-white font-bold">${escHtml(p.trxId || '-')}</div>
+              <div class="text-[10px] text-zinc-400">From: ${escHtml(p.senderNumber || '-')}</div>
             </td>
             <td class="py-2.5 px-3">
               <div class="text-[11px] text-zinc-200">${infoText}</div>
-              <div class="text-[10px] text-zinc-500 font-mono">${dt}</div>
+              <div class="text-[10px] text-zinc-500 font-mono">${escHtml(dt)}</div>
             </td>
             <td class="py-2.5 px-3">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${stBadge} uppercase">${p.status || 'pending'}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${stBadge} uppercase">${escHtml(p.status || 'pending')}</span>
             </td>
             <td class="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
               ${isPend ? `
-                <button onclick="approveResellerPayment('${p.id}')" class="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-lg text-[11px] transition">${isDirect ? 'Verify & Activate' : 'Approve & Unlock'}</button>
-                <button onclick="rejectResellerPayment('${p.id}')" class="px-2.5 py-1 bg-red-500/20 hover:bg-red-500 text-red-300 hover:text-white border border-red-500/40 font-semibold rounded-lg text-[11px] transition">Reject</button>
+                <button type="button" onclick="approveResellerPayment('${safeId}')" class="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-lg text-[11px] transition">${isDirect ? 'Verify & Activate' : 'Approve & Unlock'}</button>
+                <button type="button" onclick="rejectResellerPayment('${safeId}')" class="px-2.5 py-1 bg-red-500/20 hover:bg-red-500 text-red-300 hover:text-white border border-red-500/40 font-semibold rounded-lg text-[11px] transition">Reject</button>
               ` : `<span class="text-[11px] text-zinc-500">Processed</span>`}
             </td>
           </tr>
         `;
       }).join('');
-      renderIcons();
     }
 
     async function approveResellerPayment(payId) {
@@ -2903,49 +3085,56 @@
         updates.dueDeadline = Date.now() + 24 * 60 * 60 * 1000;
       }
 
-      await db.collection('moderators').doc(modId).update(updates);
-
-      if (dueAmount === 0) {
-        const custSnap = await db.collection('users').where('createdBy', '==', modId).get();
-        if (!custSnap.empty) {
-          const batch = db.batch();
-          custSnap.forEach(doc => {
-            if (doc.data().blockedByDue === true) {
-              batch.update(doc.ref, { active: true, blockedByDue: false });
+      try {
+        const batch = db.batch();
+        batch.update(db.collection('moderators').doc(modId), updates);
+        if (dueAmount === 0) {
+          allUsers.forEach(u => {
+            if (u.createdBy === modId && u.blockedByDue === true) {
+              batch.update(db.collection('users').doc(u.id), { active: true, blockedByDue: false });
             }
           });
-          await batch.commit();
         }
+        await withTimeout(batch.commit(), 12000, 'ডিউ আপডেট');
+        closeDueAdjustModal();
+        showToast(`Updated ${m.email} (${getTierMeta(panelTier).label}, Due: ৳${dueAmount.toLocaleString()})`);
+      } catch (err) {
+        showToast('ডিউ আপডেট ত্রুটি: ' + formatFsError(err), true);
       }
-
-      closeDueAdjustModal();
-      showToast(`Updated ${m.email} (${getTierMeta(panelTier).label}, Due: ৳${dueAmount.toLocaleString()})`);
     }
 
     async function savePaymentConfig() {
-      const bkash = document.getElementById('pay-cfg-bkash').value.trim();
-      const nagad = document.getElementById('pay-cfg-nagad').value.trim();
-      const rocket = document.getElementById('pay-cfg-rocket').value.trim();
-      const binance = document.getElementById('pay-cfg-binance').value.trim();
-      const bkashActive = document.getElementById('pay-act-bkash').checked;
-      const nagadActive = document.getElementById('pay-act-nagad').checked;
-      const rocketActive = document.getElementById('pay-act-rocket').checked;
-      const binanceActive = document.getElementById('pay-act-binance').checked;
+      try {
+        const bkash = document.getElementById('pay-cfg-bkash').value.trim();
+        const nagad = document.getElementById('pay-cfg-nagad').value.trim();
+        const rocket = document.getElementById('pay-cfg-rocket').value.trim();
+        const binance = document.getElementById('pay-cfg-binance').value.trim();
+        const bkashActive = document.getElementById('pay-act-bkash').checked;
+        const nagadActive = document.getElementById('pay-act-nagad').checked;
+        const rocketActive = document.getElementById('pay-act-rocket').checked;
+        const binanceActive = document.getElementById('pay-act-binance').checked;
 
-      await db.collection('settings').doc('payment_config').set({
-        bkash, nagad, rocket, binance,
-        bkashActive, nagadActive, rocketActive, binanceActive,
-        updatedAt: Date.now()
-      }, { merge: true });
-      showToast("পেমেন্ট মেথড স্ট্যাটাস ও নম্বর রিসেলার প্যানেলে আপডেট হয়েছে!");
+        await withTimeout(db.collection('settings').doc('payment_config').set({
+          bkash, nagad, rocket, binance,
+          bkashActive, nagadActive, rocketActive, binanceActive,
+          updatedAt: Date.now()
+        }, { merge: true }), 10000, 'পেমেন্ট কনফিগ সেভ');
+        showToast("পেমেন্ট মেথড স্ট্যাটাস ও নম্বর রিসেলার প্যানেলে আপডেট হয়েছে!");
+      } catch (err) {
+        showToast('সেভ ত্রুটি: ' + formatFsError(err), true);
+      }
     }
 
     async function saveResellerNotice() {
-      const active = document.getElementById('res-notice-toggle').checked;
-      const title = document.getElementById('res-notice-title').value.trim();
-      const message = document.getElementById('res-notice-msg').value.trim();
-      await db.collection('settings').doc('reseller_notice').set({ active, title, message, updatedAt: Date.now() });
-      showToast(active ? "রিসেলার নোটিশ লাইভ হয়েছে!" : "রিসেলার নোটিশ বন্ধ করা হয়েছে।");
+      try {
+        const active = document.getElementById('res-notice-toggle').checked;
+        const title = document.getElementById('res-notice-title').value.trim();
+        const message = document.getElementById('res-notice-msg').value.trim();
+        await withTimeout(db.collection('settings').doc('reseller_notice').set({ active, title, message, updatedAt: Date.now() }), 10000, 'নোটিশ সেভ');
+        showToast(active ? "রিসেলার নোটিশ লাইভ হয়েছে!" : "রিসেলার নোটিশ বন্ধ করা হয়েছে।");
+      } catch (err) {
+        showToast('সেভ ত্রুটি: ' + formatFsError(err), true);
+      }
     }
 
     /* CREATE / EDIT RESELLER TIER PRESETS */
@@ -2999,44 +3188,47 @@
       const panelTier = document.getElementById('res-panel-tier').value || 'regular';
       const dueLimitBdt = Math.max(0, Number(document.getElementById('res-due-limit').value || 0));
       const dueAmount = Math.max(0, Number(document.getElementById('res-current-due').value || 0));
+      const subBtn = e.target.querySelector('button[type="submit"]');
+      if (subBtn) subBtn.disabled = true;
 
-      const existingSnap = await db.collection('moderators').get();
-      let existingId = null;
-      let existingData = {};
-      existingSnap.forEach(d => {
-        if (((d.data().email || '').trim().toLowerCase()) === cleanEmail) {
-          existingId = d.id;
-          existingData = d.data() || {};
+      try {
+        const existingMod = allMods.find(m => ((m.email || '').trim().toLowerCase()) === cleanEmail);
+        const existingId = existingMod ? existingMod.id : null;
+        const existingData = existingMod || {};
+
+        const payload = {
+          email: cleanEmail,
+          password: pass,
+          panelTier,
+          dueLimitBdt,
+          dueAmount,
+          active: true,
+          blockedReason: ''
+        };
+        if (dueAmount === 0) {
+          payload.dueDeadline = null;
+        } else if (!existingData.dueDeadline) {
+          payload.dueDeadline = Date.now() + 24 * 60 * 60 * 1000;
         }
-      });
 
-      const payload = {
-        email: cleanEmail,
-        password: pass,
-        panelTier,
-        dueLimitBdt,
-        dueAmount,
-        active: true,
-        blockedReason: ''
-      };
-      if (dueAmount === 0) {
-        payload.dueDeadline = null;
-      } else if (!existingData.dueDeadline) {
-        payload.dueDeadline = Date.now() + 24 * 60 * 60 * 1000;
+        if (existingId) {
+          await withTimeout(db.collection('moderators').doc(existingId).update(payload), 12000, 'রিসেলার আপডেট');
+          showToast("Reseller panel & tier updated!");
+        } else {
+          await withTimeout(db.collection('moderators').add({
+            ...payload,
+            role: 'moderator',
+            createdAtMs: Date.now(),
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          }), 12000, 'রিসেলার তৈরি');
+          showToast("Reseller panel created!");
+        }
+        closeResellerModal();
+      } catch (err) {
+        showToast('রিসেলার সেভ ত্রুটি: ' + formatFsError(err), true);
+      } finally {
+        if (subBtn) subBtn.disabled = false;
       }
-
-      if (existingId) {
-        await db.collection('moderators').doc(existingId).update(payload);
-        showToast("Reseller panel & tier updated!");
-      } else {
-        await db.collection('moderators').add({
-          ...payload,
-          role: 'moderator',
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        showToast("Reseller panel created!");
-      }
-      closeResellerModal();
     });
 
     async function toggleModerator(id, currentActive) {
@@ -3074,26 +3266,28 @@
 
     function renderModelsList() {
       const list = document.getElementById('models-list');
+      if (!list) return;
       list.innerHTML = '';
       allModels.forEach((m) => {
+        const safeDocId = escHtml(m.docId);
         const card = document.createElement('div');
         card.className = "bg-[#151519] border border-zinc-800 p-4 rounded-2xl flex items-center justify-between";
         card.innerHTML = `
           <div class="space-y-0.5">
-            <span class="text-xs sm:text-sm font-semibold text-white">${m.name}</span>
-            <div class="text-[10px] font-mono text-zinc-500">${m.id}</div>
+            <span class="text-xs sm:text-sm font-semibold text-white">${escHtml(m.name)}</span>
+            <div class="text-[10px] font-mono text-zinc-500">${escHtml(m.id)}</div>
           </div>
           <div class="flex items-center space-x-2">
             <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" ${m.active !== false ? 'checked' : ''} onchange="toggleModel('${m.docId}', ${m.active !== false})" class="sr-only peer">
+              <input type="checkbox" ${m.active !== false ? 'checked' : ''} onchange="toggleModel('${safeDocId}', ${m.active !== false})" class="sr-only peer">
               <div class="w-10 h-5 bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
             </label>
-            <button onclick="deleteModel('${m.docId}')" class="text-zinc-500 hover:text-red-400 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="deleteModel('${safeDocId}')" class="text-zinc-500 hover:text-red-400 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>
         `;
         list.appendChild(card);
       });
-      renderIcons();
+      renderIcons(list);
     }
 
     async function toggleModel(docId, act) {
@@ -3123,9 +3317,13 @@
       const name = document.getElementById('new-model-name').value.trim();
       const id = document.getElementById('new-model-id').value.trim();
       if (!name || !id) return;
-      await db.collection('models').add({ name, id, active: true });
-      closeAddModelModal();
-      showToast("New model added!");
+      try {
+        await withTimeout(db.collection('models').add({ name, id, active: true }), 10000, 'মডেল সেভ');
+        closeAddModelModal();
+        showToast("New model added!");
+      } catch (err) {
+        showToast('মডেল সেভ ত্রুটি: ' + formatFsError(err), true);
+      }
     });
 
     let admToastTimer = null;
