@@ -3478,8 +3478,9 @@
         if (meta.key === 'regular' && dueLimit <= 0) {
           dueStatusHtml = `<div class="text-[11px] font-mono text-zinc-400">Direct Pay Only (Limit: ৳0)</div>`;
         } else if (dueBdt > 0) {
-          const isOverdue = m.blockedReason === 'DUE_OVERDUE_24H' || (m.dueDeadline && Date.now() > Number(m.dueDeadline));
-          const remHrs = m.dueDeadline ? Math.max(0, Math.ceil((Number(m.dueDeadline) - Date.now()) / 3600000)) : 24;
+          const _dlNum = Number(m.dueDeadline || 0);
+          const isOverdue = m.blockedReason === 'DUE_OVERDUE_24H' || (_dlNum > 0 && Date.now() > _dlNum);
+          const remHrs = _dlNum > 0 ? Math.max(0, Math.ceil((_dlNum - Date.now()) / 3600000)) : 24;
           dueStatusHtml = `
             <div class="font-mono font-bold ${isOverdue ? 'text-red-400' : 'text-amber-300'}">Due: ৳${dueBdt.toLocaleString()} / ৳${dueLimit.toLocaleString()}</div>
             <div class="text-[10px] font-mono ${isOverdue ? 'text-red-400 font-bold' : 'text-zinc-400'}">${isOverdue ? '24H OVERDUE (LOCKED)' : `${remHrs}h left to pay`}</div>
@@ -3681,10 +3682,13 @@
           dueAmount: remBdt,
           pendingDuePayment: false,
           active: true,
-          blockedReason: ''
+          blockedReason: '',
+          overdueAt: null
         };
         if (remBdt === 0) {
           updates.dueDeadline = null;
+        } else if (!Number(d.dueDeadline || 0) || Number(d.dueDeadline) <= Date.now()) {
+          updates.dueDeadline = Date.now() + 24 * 60 * 60 * 1000;
         }
         await resRef.update(updates);
 
@@ -3759,11 +3763,12 @@
       if (dueAmount === 0) {
         updates.dueDeadline = null;
         updates.pendingDuePayment = false;
+        updates.overdueAt = null;
         if (m.blockedReason === 'DUE_OVERDUE_24H') {
           updates.active = true;
           updates.blockedReason = '';
         }
-      } else if (!m.dueDeadline) {
+      } else if (!Number(m.dueDeadline || 0) || Number(m.dueDeadline) <= Date.now()) {
         updates.dueDeadline = Date.now() + 24 * 60 * 60 * 1000;
       }
 
@@ -3771,9 +3776,14 @@
         const batch = db.batch();
         batch.update(db.collection('moderators').doc(modId), updates);
         if (dueAmount === 0) {
-          allUsers.forEach(u => {
-            if (u.createdBy === modId && u.blockedByDue === true) {
-              batch.update(db.collection('users').doc(u.id), { active: true, blockedByDue: false });
+          const custSnap = await withTimeout(
+            db.collection('users').where('createdBy', '==', modId).get(),
+            10000,
+            'গ্রাহক তালিকা লোড'
+          );
+          custSnap.forEach(doc => {
+            if ((doc.data() || {}).blockedByDue === true) {
+              batch.update(doc.ref, { active: true, blockedByDue: false });
             }
           });
         }
@@ -3898,12 +3908,25 @@
         };
         if (dueAmount === 0) {
           payload.dueDeadline = null;
-        } else if (!existingData.dueDeadline) {
+          payload.overdueAt = null;
+        } else if (!Number(existingData.dueDeadline || 0) || Number(existingData.dueDeadline) <= Date.now()) {
           payload.dueDeadline = Date.now() + 24 * 60 * 60 * 1000;
         }
 
         if (existingId) {
           await withTimeout(db.collection('moderators').doc(existingId).update(payload), 12000, 'রিসেলার আপডেট');
+          if (dueAmount === 0) {
+            const custSnap = await db.collection('users').where('createdBy', '==', existingId).get();
+            if (!custSnap.empty) {
+              const ub = db.batch();
+              custSnap.forEach(doc => {
+                if ((doc.data() || {}).blockedByDue === true) {
+                  ub.update(doc.ref, { active: true, blockedByDue: false });
+                }
+              });
+              await ub.commit();
+            }
+          }
           showToast("Reseller panel & tier updated!");
         } else {
           await withTimeout(db.collection('moderators').add({
