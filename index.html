@@ -23,13 +23,18 @@
     .bell-ring {
       animation: ringBell 0.8s ease-in-out infinite;
     }
-    input, textarea, select {
-      -webkit-user-select: text;
-      user-select: text;
+    input, textarea, select, [contenteditable="true"], td, .selectable-text {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      -webkit-touch-callout: default !important;
+    }
+    button {
+      -webkit-user-select: none;
+      user-select: none;
     }
   </style>
 </head>
-<body class="bg-[#09090b] text-zinc-200 min-h-screen flex flex-col font-sans select-none overflow-x-hidden">
+<body class="bg-[#09090b] text-zinc-200 min-h-screen flex flex-col font-sans overflow-x-hidden">
 
   <!-- ADMIN LOGIN -->
   <div id="admin-auth-screen" class="fixed inset-0 z-50 bg-[#060608] flex items-center justify-center p-4">
@@ -43,14 +48,14 @@
       <form id="admin-login-form" class="w-full space-y-4">
         <div>
           <label class="block text-xs font-medium text-zinc-400 mb-1">Email</label>
-          <input type="email" id="admin-email" required placeholder="superadmin@flowstudio.com"
+          <input type="email" id="admin-email" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="superadmin@flowstudio.com"
             class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
         </div>
 
         <div>
           <label class="block text-xs font-medium text-zinc-400 mb-1">Password</label>
           <div class="relative">
-            <input type="password" id="admin-password" required placeholder="••••••••"
+            <input type="password" id="admin-password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="••••••••"
               class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-white focus:outline-none focus:border-zinc-500">
             <button type="button" onclick="toggleAdminPassVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white">
               <i id="admin-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
@@ -786,7 +791,7 @@
               <div>
                 <label class="block text-xs font-medium text-cyan-300 mb-1">Trial Email Domain (Random Generator)</label>
                 <input type="text" id="setting-trial-domain" value="flowultra.site" placeholder="flowultra.site" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none font-mono">
-                <p class="text-[10px] text-zinc-500 mt-1">উদাহরণ: <span class="text-zinc-300 font-mono">trail482@flowultra.site</span></p>
+                <p class="text-[10px] text-zinc-500 mt-1">উদাহরণ: <span class="text-zinc-300 font-mono">trial482@flowultra.site</span></p>
               </div>
               <div>
                 <label class="block text-xs font-medium text-purple-300 mb-1">Random Password Prefix</label>
@@ -838,7 +843,7 @@
             <span id="adm-email-gen-hint" class="hidden text-[10px] font-mono text-cyan-300">@flowultra.site</span>
           </div>
           <div class="relative">
-            <input type="email" id="modal-email" required placeholder="customer@gmail.com" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 pr-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-zinc-500">
+            <input type="email" id="modal-email" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="customer@gmail.com" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 pr-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-zinc-500">
             <button type="button" id="btn-adm-gen-email" onclick="generateAdminTrialEmail(false)" title="Generate Random Trial Email"
               class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-500/35 rounded-lg text-cyan-300 transition items-center justify-center">
               <i data-lucide="rotate-cw" class="w-3 h-3"></i>
@@ -851,7 +856,7 @@
             <span id="adm-pass-gen-hint" class="text-[10px] font-mono text-purple-300">Auto: FlowUltra + #</span>
           </div>
           <div class="relative">
-            <input type="text" id="modal-password" required placeholder="FlowUltra482" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 pr-9 py-2 text-xs text-white font-mono focus:outline-none focus:border-zinc-500">
+            <input type="text" id="modal-password" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="FlowUltra482" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 pr-9 py-2 text-xs text-white font-mono focus:outline-none focus:border-zinc-500">
             <button type="button" id="btn-adm-gen-pass" onclick="generateAdminPassword()" title="Generate Random Password"
               class="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 bg-purple-500/15 hover:bg-purple-500/30 border border-purple-500/35 rounded-lg text-purple-300 transition flex items-center justify-center">
               <i data-lucide="rotate-cw" class="w-3 h-3"></i>
@@ -955,13 +960,14 @@
         <button type="button" onclick="closeResellerModal()" class="text-zinc-500 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="reseller-form" class="space-y-3.5">
+        <input type="hidden" id="res-edit-id">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Reseller Email</label>
-          <input type="email" id="res-email" required placeholder="reseller1@gmail.com" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+          <input type="email" id="res-email" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="reseller1@gmail.com" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Reseller Password</label>
-          <input type="text" id="res-password" required placeholder="Password" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+          <input type="text" id="res-password" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Password" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
         </div>
 
         <!-- 3 Panel Tiers -->
@@ -1096,16 +1102,6 @@
       vnc2: 'https://vnc2.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale',
       vnc3: 'https://vnc3.15-235-246-137.sslip.io/vnc.html?autoconnect=true&resize=scale'
     };
-
-    if (navigator.permissions && navigator.permissions.query) {
-      const origQuery = navigator.permissions.query;
-      navigator.permissions.query = function(params) {
-        if (params && params.name && params.name.includes('clipboard')) {
-          return Promise.resolve({ state: 'denied', onchange: null });
-        }
-        return origQuery.apply(this, arguments);
-      };
-    }
 
     /* ================= POCKETBASE REALTIME ADAPTER (Drop-in Firestore API) ================= */
     const PB_URL = 'https://db.15-235-246-137.sslip.io';
@@ -2431,12 +2427,12 @@
       if (ph) ph.textContent = `Auto: ${pref} + #`;
     }
 
-    function generateAdminTrialEmail(forceTrailPrefix = false) {
+    function generateAdminTrialEmail(forceTrialPrefix = false) {
       const inp = document.getElementById('modal-email');
       if (!inp) return;
       const dom = getEffectiveTrialDomain();
-      let basePrefix = 'trail';
-      if (!forceTrailPrefix) {
+      let basePrefix = 'trial';
+      if (!forceTrialPrefix) {
         const curVal = (inp.value || '').trim().toLowerCase();
         if (curVal.endsWith('@' + dom)) {
           const localPart = curVal.split('@')[0].replace(/\d+$/, '').replace(/[^a-z0-9._-]/g, '');
@@ -2780,6 +2776,17 @@
           if (n.message) document.getElementById('res-notice-msg').value = n.message;
         }, err => console.warn(err)));
 
+        adminUnsubs.push(db.collection('settings').doc('maintenance').onSnapshot(doc => {
+          if (!doc.exists) return;
+          const m = doc.data() || {};
+          const tg = document.getElementById('maint-toggle');
+          const ti = document.getElementById('maint-input-title');
+          const msg = document.getElementById('maint-input-msg');
+          if (tg) tg.checked = m.active === true;
+          if (ti && m.title && document.activeElement !== ti) ti.value = m.title;
+          if (msg && m.message && document.activeElement !== msg) msg.value = m.message;
+        }, err => console.warn(err)));
+
         adminUnsubs.push(db.collection('settings').doc('admin_privacy').onSnapshot(doc => {
           if (doc.exists && typeof doc.data().active !== 'undefined') {
             isPrivacyOn = doc.data().active === true;
@@ -2864,9 +2871,21 @@
       renderUsers(document.getElementById('search-users').value);
     }
 
+    function parseExpiryDate(expStr) {
+      if (!expStr) return null;
+      const s = String(expStr).trim();
+      const dateOnly = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (dateOnly) {
+        return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]), 23, 59, 59, 999);
+      }
+      const dt = new Date(s);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+
     function calculateDiff(expStr, isTrial = false) {
       if (!expStr) return { text: 'Lifetime', isExpired: false };
-      const exp = new Date(expStr);
+      const exp = parseExpiryDate(expStr);
+      if (!exp) return { text: 'Lifetime', isExpired: false };
       const diff = exp - new Date();
       if (diff <= 0) return { text: 'Expired', isExpired: true };
       if (isTrial || diff < 24 * 60 * 60 * 1000) {
@@ -3273,9 +3292,33 @@
     function closeAdmShareModal() {
       document.getElementById('adm-share-modal').classList.replace('flex', 'hidden');
     }
+    function copyTextSafe(txt, okMsg, failMsg) {
+      const fallbackCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = txt;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, txt.length);
+          const ok = document.execCommand('copy');
+          ta.remove();
+          showToast(ok ? okMsg : (failMsg || 'চেপে ধরে কপি করুন।'), !ok);
+        } catch (e) {
+          showToast(failMsg || 'চেপে ধরে কপি করুন।', true);
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(okMsg)).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
     function copyAdmShareBox() {
       const txt = document.getElementById('adm-share-text').value;
-      navigator.clipboard.writeText(txt).then(() => showToast("Account details copied!")).catch(() => {});
+      copyTextSafe(txt, "Account details copied!", "বক্সের লেখা চেপে ধরে কপি করুন।");
     }
 
     async function toggleUser(uid, act) {
@@ -3558,9 +3601,8 @@
           if (isDirect) {
             if (p.targetUserId) {
               if (p.subAction === 'renew' && p.pendingRenewCredits) {
-                await db.collection('users').doc(p.targetUserId).update({
+                const renewPayload = {
                   credits: firebase.firestore.FieldValue.increment(Number(p.pendingRenewCredits)),
-                  expiryDate: p.pendingRenewExpiry || '',
                   paymentVerified: true,
                   pendingVerification: false,
                   pendingRenewal: false,
@@ -3568,7 +3610,9 @@
                   blockedByAdmin: false,
                   blockedByDue: false,
                   blockedReason: ''
-                }).catch(() => {});
+                };
+                if (p.pendingRenewExpiry) renewPayload.expiryDate = p.pendingRenewExpiry;
+                await db.collection('users').doc(p.targetUserId).update(renewPayload).catch(() => {});
               } else {
                 await db.collection('users').doc(p.targetUserId).update({
                   paymentVerified: true,
@@ -3798,6 +3842,7 @@
 
     function openCreateResellerModal() {
       document.getElementById('reseller-form').reset();
+      document.getElementById('res-edit-id').value = '';
       selectResellerTierPreset('regular');
       document.getElementById('res-current-due').value = 0;
       document.getElementById('reseller-modal').classList.replace('hidden', 'flex');
@@ -3807,6 +3852,7 @@
       const m = allMods.find(x => x.id === modId);
       if (!m) return;
       const meta = getTierMeta(m.panelTier);
+      document.getElementById('res-edit-id').value = m.id;
       document.getElementById('res-email').value = m.email;
       document.getElementById('res-password').value = m.password;
       selectResellerTierPreset(meta.key, true);
@@ -3830,8 +3876,15 @@
       if (subBtn) subBtn.disabled = true;
 
       try {
-        const existingMod = allMods.find(m => ((m.email || '').trim().toLowerCase()) === cleanEmail);
-        const existingId = existingMod ? existingMod.id : null;
+        const editModId = document.getElementById('res-edit-id').value;
+        const existingMod = editModId
+          ? allMods.find(m => m.id === editModId)
+          : allMods.find(m => ((m.email || '').trim().toLowerCase()) === cleanEmail);
+        if (editModId && allMods.some(m => m.id !== editModId && ((m.email || '').trim().toLowerCase()) === cleanEmail)) {
+          showToast('এই ইমেইল দিয়ে ইতিমধ্যে অন্য একটি রিসেলার আছে!', true);
+          return;
+        }
+        const existingId = existingMod ? existingMod.id : (editModId || null);
         const existingData = existingMod || {};
 
         const payload = {
