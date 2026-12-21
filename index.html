@@ -3674,10 +3674,20 @@
         return;
       }
 
-      // Pre-count clients per reseller in O(N) instead of O(M*N)
+      // Pre-count total & due-blocked clients per reseller in O(N)
       const clientCounts = {};
-      allUsers.forEach(u => {
-        if (u.createdBy) clientCounts[u.createdBy] = (clientCounts[u.createdBy] || 0) + 1;
+      const dueBlockedCounts = {};
+      allMods.forEach(m => {
+        const em = String(m.email || '').trim().toLowerCase();
+        let tot = 0, dbk = 0;
+        allUsers.forEach(u => {
+          if (isUserUnderReseller(u, m.id, em)) {
+            tot++;
+            if (canAutoUnlockDueUser(u)) dbk++;
+          }
+        });
+        clientCounts[m.id] = tot;
+        dueBlockedCounts[m.id] = dbk;
       });
 
       admModMap.clear();
@@ -3719,7 +3729,10 @@
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${meta.badgeClass}">${meta.label}</span>
           </td>
           <td class="py-3 px-4">${dueStatusHtml}</td>
-          <td class="py-3 px-4 text-zinc-300 font-semibold">${clientCount} Users</td>
+          <td class="py-3 px-4">
+            <div class="text-zinc-300 font-semibold">${clientCount} Users</div>
+            ${dueBlockedCounts[m.id] > 0 ? `<div class="text-[10px] font-mono text-red-400 font-bold">${dueBlockedCounts[m.id]} Due-Blocked</div>` : ''}
+          </td>
           <td class="py-3 px-4">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isActive ? 'bg-emerald-950 text-emerald-400 border border-emerald-900' : 'bg-red-950 text-red-400 border border-red-900'}">
               ${isActive ? 'ACTIVE' : (m.blockedReason === 'DUE_OVERDUE_24H' ? 'DUE LOCKED' : 'BLOCKED')}
@@ -3728,6 +3741,7 @@
           <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
             <button type="button" onclick="openDueAdjustModal('${safeId}')" class="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 rounded-lg text-[11px] font-semibold transition">± Due / Tier</button>
             ${dueBdt > 0 ? `<button type="button" onclick="clearResellerDueAndUnlock('${safeId}', ${dueBdt})" class="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 rounded-lg text-[11px] font-semibold transition">Clear Due</button>` : ''}
+            ${dueBlockedCounts[m.id] > 0 ? `<button type="button" onclick="manualUnlockResellerClients('${safeId}')" class="px-2.5 py-1 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-black border border-cyan-500/40 rounded-lg text-[11px] font-semibold transition">Unlock Clients (${dueBlockedCounts[m.id]})</button>` : ''}
             <button type="button" onclick="openEditResellerModal('${safeId}')" class="p-1.5 text-zinc-400 hover:text-white" title="Edit Reseller"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
             <button type="button" onclick="toggleModerator('${safeId}', ${isActive})" class="p-1.5 text-zinc-400 hover:text-yellow-400" title="Block / Unblock"><i data-lucide="power" class="w-3.5 h-3.5"></i></button>
             <button type="button" onclick="deleteModerator('${safeId}')" class="p-1.5 text-zinc-400 hover:text-red-400" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
@@ -3886,6 +3900,78 @@
       );
     }
 
+    const _MANUAL_BLOCK_REASONS = new Set(['PENDING_PAYMENT_VERIFY', 'PAYMENT_REJECTED', 'ADMIN_BLOCKED', 'RESELLER_BLOCKED']);
+
+    function isUserUnderReseller(u, resellerId, resellerEmail = '') {
+      if (!u) return false;
+      const cb = String(u.createdBy || '').trim();
+      if (cb && resellerId && cb === String(resellerId).trim()) return true;
+      const em = String(resellerEmail || '').trim().toLowerCase();
+      const ce = String(u.createdByEmail || '').trim().toLowerCase();
+      return Boolean(em && ce && ce === em);
+    }
+
+    function canAutoUnlockDueUser(u) {
+      if (!u || u.blockedByDue !== true) return false;
+      const reason = String(u.blockedReason || '').trim();
+      if (_MANUAL_BLOCK_REASONS.has(reason)) return false;
+      if (u.pendingVerification === true || u.blockedByAdmin === true) return false;
+      return true;
+    }
+
+    async function unblockResellerDueClients(resellerId, resellerEmail = '') {
+      let em = String(resellerEmail || '').trim().toLowerCase();
+      if (!em) {
+        const mod = allMods.find(x => x.id === resellerId);
+        if (mod && mod.email) em = String(mod.email).trim().toLowerCase();
+      }
+      // Always fetch fresh full user list so no client is missed due to stale cache or createdByEmail mismatch
+      const snap = await withTimeout(db.collection('users').get(), 15000, 'গ্রাহক তালিকা লোড');
+      const targets = [];
+      snap.forEach(doc => {
+        const d = doc.data() || {};
+        if (isUserUnderReseller(d, resellerId, em) && canAutoUnlockDueUser(d)) {
+          targets.push({ ref: doc.ref, id: doc.id, reason: String(d.blockedReason || '') });
+        }
+      });
+
+      let unlocked = 0;
+      let failed = 0;
+      // Parallel chunks of 6 with per-user error isolation (one failure never blocks the rest!)
+      const CHUNK = 6;
+      for (let i = 0; i < targets.length; i += CHUNK) {
+        const slice = targets.slice(i, i + CHUNK);
+        const results = await Promise.allSettled(slice.map(t => {
+          const patch = { active: true, blockedByDue: false, blockedAt: 0 };
+          if (t.reason === 'DUE_OVERDUE_24H') patch.blockedReason = '';
+          return withTimeout(t.ref.update(patch), 12000, 'গ্রাহক আনব্লক');
+        }));
+        results.forEach(r => {
+          if (r.status === 'fulfilled') unlocked++;
+          else failed++;
+        });
+      }
+      return { unlocked, failed, total: targets.length };
+    }
+
+    async function manualUnlockResellerClients(resellerId) {
+      const m = allMods.find(x => x.id === resellerId);
+      if (!m) return;
+      try {
+        showToast('ডিউ-ব্লক গ্রাহকদের আনব্লক করা হচ্ছে...');
+        const r = await unblockResellerDueClients(resellerId, m.email || '');
+        if (r.total === 0) {
+          showToast(`${m.email}-এর অধীনে কোনো ডিউ-ব্লক গ্রাহক নেই।`);
+        } else if (r.failed === 0) {
+          showToast(`${m.email}-এর ${r.unlocked} জন গ্রাহক সফলভাবে আনব্লক হয়েছে!`);
+        } else {
+          showToast(`${r.unlocked} জন আনব্লক হয়েছে, ${r.failed} জন ব্যর্থ — আবার চেষ্টা করুন।`, true);
+        }
+      } catch (err) {
+        showToast('গ্রাহক আনব্লক ত্রুটি: ' + formatFsError(err), true);
+      }
+    }
+
     async function clearResellerDueAndUnlock(resellerId, paidAmount = 0, skipConfirm = false) {
       const execUnlock = async () => {
         const resRef = db.collection('moderators').doc(resellerId);
@@ -3910,27 +3996,24 @@
         }
         await resRef.update(updates);
 
-        // Auto-unblock all customers blocked due to 24h due overdue
-        const custSnap = await db.collection('users').where('createdBy', '==', resellerId).get();
-        if (!custSnap.empty) {
-          const batch = db.batch();
-          custSnap.forEach(doc => {
-            if (doc.data().blockedByDue === true) {
-              batch.update(doc.ref, { active: true, blockedByDue: false });
-            }
-          });
-          await batch.commit();
-        }
+        // Auto-unblock all customers blocked due to 24h due overdue (parallel + per-user safe)
+        const unlockRes = await unblockResellerDueClients(resellerId, d.email || '');
 
         await db.collection('reseller_transactions').add({
           resellerId,
           type: 'due_cleared',
-          label: `Due Settled: ৳${settle.toLocaleString()} (Panel & Accounts Unlocked)`,
+          label: `Due Settled: ৳${settle.toLocaleString()} (Panel & ${unlockRes.unlocked} Accounts Unlocked)`,
           amountBdt: -settle,
           createdAtMs: Date.now()
         }).catch(() => {});
 
-        if (!skipConfirm) showToast("রিসেলারের বকেয়া পরিশোধ ও সব অ্যাকাউন্ট আনলক হয়েছে!");
+        if (!skipConfirm) {
+          if (unlockRes.failed > 0) {
+            showToast(`ডিউ ক্লিয়ার হয়েছে! ${unlockRes.unlocked} জন গ্রাহক আনব্লক, ${unlockRes.failed} জন বাকি — 'Unlock Clients' চাপুন।`, true);
+          } else {
+            showToast(`বকেয়া পরিশোধ ও ${unlockRes.unlocked} জন গ্রাহক আনলক হয়েছে!`);
+          }
+        }
       };
 
       if (skipConfirm) {
@@ -3991,23 +4074,18 @@
       }
 
       try {
-        const batch = db.batch();
-        batch.update(db.collection('moderators').doc(modId), updates);
-        if (dueAmount === 0) {
-          const custSnap = await withTimeout(
-            db.collection('users').where('createdBy', '==', modId).get(),
-            10000,
-            'গ্রাহক তালিকা লোড'
-          );
-          custSnap.forEach(doc => {
-            if ((doc.data() || {}).blockedByDue === true) {
-              batch.update(doc.ref, { active: true, blockedByDue: false });
-            }
-          });
+        await withTimeout(db.collection('moderators').doc(modId).update(updates), 12000, 'ডিউ আপডেট');
+        let extraMsg = '';
+        if (dueAmount === 0 || (m.blockedReason !== 'DUE_OVERDUE_24H' && updates.active !== false)) {
+          const unlockRes = await unblockResellerDueClients(modId, m.email || '');
+          if (unlockRes.total > 0) {
+            extraMsg = unlockRes.failed > 0
+              ? ` • ${unlockRes.unlocked} Unlocked (${unlockRes.failed} failed)`
+              : ` • ${unlockRes.unlocked} Clients Unlocked`;
+          }
         }
-        await withTimeout(batch.commit(), 12000, 'ডিউ আপডেট');
         closeDueAdjustModal();
-        showToast(`Updated ${m.email} (${getTierMeta(panelTier).label}, Due: ৳${dueAmount.toLocaleString()})`);
+        showToast(`Updated ${m.email} (${getTierMeta(panelTier).label}, Due: ৳${dueAmount.toLocaleString()}${extraMsg})`);
       } catch (err) {
         showToast('ডিউ আপডেট ত্রুটি: ' + formatFsError(err), true);
       }
@@ -4133,17 +4211,8 @@
 
         if (existingId) {
           await withTimeout(db.collection('moderators').doc(existingId).update(payload), 12000, 'রিসেলার আপডেট');
-          if (dueAmount === 0) {
-            const custSnap = await db.collection('users').where('createdBy', '==', existingId).get();
-            if (!custSnap.empty) {
-              const ub = db.batch();
-              custSnap.forEach(doc => {
-                if ((doc.data() || {}).blockedByDue === true) {
-                  ub.update(doc.ref, { active: true, blockedByDue: false });
-                }
-              });
-              await ub.commit();
-            }
+          if (dueAmount === 0 || Number(payload.dueDeadline || existingData.dueDeadline || 0) > Date.now()) {
+            await unblockResellerDueClients(existingId, cleanEmail);
           }
           showToast("Reseller panel & tier updated!");
         } else {
@@ -4165,8 +4234,24 @@
 
     async function toggleModerator(id, currentActive) {
       try {
-        await db.collection('moderators').doc(id).update({ active: !currentActive, blockedReason: '' });
-        showToast(!currentActive ? "Reseller activated!" : "Reseller blocked!");
+        const m = allMods.find(x => x.id === id);
+        const nextActive = !currentActive;
+        const patch = { active: nextActive, blockedReason: '' };
+        if (nextActive) {
+          patch.overdueAt = null;
+          if (m && Number(m.dueAmount ?? 0) <= 0) patch.dueDeadline = null;
+        }
+        await withTimeout(db.collection('moderators').doc(id).update(patch), 12000, 'রিসেলার আপডেট');
+        if (nextActive) {
+          const unlockRes = await unblockResellerDueClients(id, m ? m.email : '');
+          if (unlockRes.unlocked > 0) {
+            showToast(`Reseller activated & ${unlockRes.unlocked} due-blocked clients unlocked!`);
+          } else {
+            showToast("Reseller activated!");
+          }
+        } else {
+          showToast("Reseller blocked!");
+        }
       } catch (err) {
         showToast('রিসেলার আপডেট ত্রুটি: ' + (err.message || err), true);
       }
