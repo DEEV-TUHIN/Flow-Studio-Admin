@@ -317,6 +317,79 @@
               </button>
             </div>
 
+            <!-- Real-Time VPS RAM & Storage Monitor -->
+            <div id="vps-sys-panel" class="bg-black/55 border border-emerald-500/25 rounded-2xl p-3.5 sm:p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span id="vps-sys-dot" class="w-2.5 h-2.5 rounded-full bg-zinc-500"></span>
+                  <span class="text-xs font-bold text-white">Real-Time VPS RAM & Storage Monitor</span>
+                  <span id="vps-sys-badge" class="px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-[10px] font-mono text-zinc-300">CHECKING...</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono text-zinc-400">
+                  <span id="vps-sys-load">Load: --</span>
+                  <span id="vps-sys-uptime">Uptime: --</span>
+                  <span id="vps-sys-updated">Updated: --</span>
+                  <button type="button" onclick="fetchVpsSystemStats(true)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 flex items-center gap-1 transition cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                    <span>Refresh</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- RAM CARD -->
+                <div class="bg-[#111114] border border-zinc-800 rounded-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
+                      <i data-lucide="memory-stick" class="w-3.5 h-3.5"></i>
+                      <span>RAM (Memory)</span>
+                    </div>
+                    <span id="vps-ram-pct-pill" class="px-2 py-0.5 rounded-full bg-zinc-800 text-[10.5px] font-mono font-bold text-zinc-300">--% Free</span>
+                  </div>
+                  <div class="flex items-baseline justify-between gap-2 font-mono">
+                    <div>
+                      <span id="vps-ram-free-gb" class="text-lg sm:text-xl font-bold text-white">-- GB</span>
+                      <span class="text-[11px] text-emerald-400 font-sans ml-1">ফাঁকা আছে</span>
+                    </div>
+                    <div id="vps-ram-summary" class="text-[11px] text-zinc-400">-- GB / -- GB</div>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-zinc-900 overflow-hidden border border-zinc-800">
+                    <div id="vps-ram-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+                    <span id="vps-ram-used">Used: -- GB (--%)</span>
+                    <span id="vps-ram-proc">Worker RSS: -- MB</span>
+                  </div>
+                </div>
+
+                <!-- STORAGE CARD -->
+                <div class="bg-[#111114] border border-zinc-800 rounded-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 text-xs font-semibold text-purple-300">
+                      <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
+                      <span>Storage (Disk Space)</span>
+                    </div>
+                    <span id="vps-disk-pct-pill" class="px-2 py-0.5 rounded-full bg-zinc-800 text-[10.5px] font-mono font-bold text-zinc-300">--% Free</span>
+                  </div>
+                  <div class="flex items-baseline justify-between gap-2 font-mono">
+                    <div>
+                      <span id="vps-disk-free-gb" class="text-lg sm:text-xl font-bold text-white">-- GB</span>
+                      <span class="text-[11px] text-emerald-400 font-sans ml-1">ফাঁকা আছে</span>
+                    </div>
+                    <div id="vps-disk-summary" class="text-[11px] text-zinc-400">-- GB / -- GB</div>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-zinc-900 overflow-hidden border border-zinc-800">
+                    <div id="vps-disk-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+                    <span id="vps-disk-used">Used: -- GB (--%)</span>
+                    <span id="vps-disk-videos">Videos dir: --</span>
+                  </div>
+                </div>
+              </div>
+              <div id="vps-sys-hint" class="hidden text-[11px] text-amber-300 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2"></div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <!-- BROWSER 1 -->
               <div class="bg-black/60 p-3.5 rounded-xl border border-blue-500/40 space-y-2.5">
@@ -509,14 +582,70 @@
 
         <!-- ================= TAB: AI MODELS ================= -->
         <section id="section-models" class="hidden space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <p class="text-xs text-zinc-400">অনুমোদিত মডেলগুলো ড্রপডাউনে পাওয়া যাবে।</p>
-            <button onclick="openAddModelModal()" class="px-3.5 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium rounded-xl transition flex items-center justify-center space-x-2 shadow">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Custom Model</span>
-            </button>
+          <div class="bg-[#151519] border border-purple-500/25 p-4 sm:p-5 rounded-2xl space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-zinc-800 pb-3.5">
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-purple-300 flex items-center gap-2">
+                  <i data-lucide="cpu" class="w-4 h-4"></i>
+                  <span>AI Model, Credit Cost & Package Controls</span>
+                </h3>
+                <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">প্রতিটি Video ও Image মডেলের জন্য <b class="text-emerald-300">Package 1</b>, <b class="text-purple-300">Package 2</b> এবং <b class="text-cyan-300">Trial</b>—প্রতিটি প্যাকেজে আলাদা আলাদা ক্রেডিট রেট (`0` = Free) ও চালু/বন্ধ অবস্থা এখান থেকে যেকোনো সময় নির্ধারণ ও এডিট করুন।</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="saveAllModelControls()" id="btn-save-all-models" class="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow cursor-pointer">
+                  <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                  <span>Save All Changes</span>
+                </button>
+                <button type="button" onclick="openAddModelModal()" class="px-3.5 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shadow cursor-pointer">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Add Custom Model</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- KPI Summary Row -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+              <div class="bg-black/50 border border-zinc-800 rounded-xl p-2.5">
+                <div class="text-[10px] text-zinc-400">Total Models</div>
+                <div id="mdl-kpi-total" class="text-base font-bold text-white font-mono">0</div>
+              </div>
+              <div class="bg-black/50 border border-zinc-800 rounded-xl p-2.5">
+                <div class="text-[10px] text-blue-300">Video Models</div>
+                <div id="mdl-kpi-video" class="text-base font-bold text-blue-300 font-mono">0</div>
+              </div>
+              <div class="bg-black/50 border border-zinc-800 rounded-xl p-2.5">
+                <div class="text-[10px] text-pink-300">Image Models</div>
+                <div id="mdl-kpi-image" class="text-base font-bold text-pink-300 font-mono">0</div>
+              </div>
+              <div class="bg-black/50 border border-emerald-500/20 rounded-xl p-2.5">
+                <div class="text-[10px] text-emerald-300 truncate" id="mdl-kpi-p1-lbl">Package 1</div>
+                <div id="mdl-kpi-p1" class="text-base font-bold text-emerald-300 font-mono">0</div>
+              </div>
+              <div class="bg-black/50 border border-purple-500/20 rounded-xl p-2.5">
+                <div class="text-[10px] text-purple-300 truncate" id="mdl-kpi-p2-lbl">Package 2</div>
+                <div id="mdl-kpi-p2" class="text-base font-bold text-purple-300 font-mono">0</div>
+              </div>
+              <div class="bg-black/50 border border-cyan-500/20 rounded-xl p-2.5">
+                <div class="text-[10px] text-cyan-300">Free Trial</div>
+                <div id="mdl-kpi-trial" class="text-base font-bold text-cyan-300 font-mono">0</div>
+              </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 bg-black/50 border border-zinc-800 p-1 rounded-xl text-[11px]">
+                <button type="button" id="mdl-flt-all" onclick="setModelFilter('all')" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-white font-semibold transition cursor-pointer">All</button>
+                <button type="button" id="mdl-flt-video" onclick="setModelFilter('video')" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer">Video</button>
+                <button type="button" id="mdl-flt-image" onclick="setModelFilter('image')" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer">Image</button>
+                <button type="button" id="mdl-flt-pkg1" onclick="setModelFilter('pkg1')" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer">Pkg 1</button>
+                <button type="button" id="mdl-flt-pkg2" onclick="setModelFilter('pkg2')" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer">Pkg 2</button>
+                <button type="button" id="mdl-flt-trial" onclick="setModelFilter('trial')" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer">Trial</button>
+              </div>
+              <span id="mdl-sync-note" class="text-[10.5px] font-mono text-zinc-400">Synced via settings/model_controls</span>
+            </div>
           </div>
-          <div id="models-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+          <div id="models-list" class="grid grid-cols-1 lg:grid-cols-2 gap-3.5"></div>
         </section>
 
         <!-- ================= TAB: RESELLER TIERS, PACKAGE RATES & DUE CONTROL ================= -->
@@ -871,9 +1000,15 @@
             </button>
           </div>
         </div>
-        <div>
-          <label class="block text-xs text-purple-400 font-medium mb-1">Assigned AI Model</label>
-          <select id="modal-assigned-model" class="w-full bg-[#0a0a0c] border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></select>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs text-purple-400 font-medium">Auto-Included AI Models (প্যাকেজ অনুযায়ী অটো-সিলেক্ট)</label>
+            <span id="adm-auto-models-pkg-tag" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">PKG 1</span>
+          </div>
+          <input type="hidden" id="modal-assigned-model" value="">
+          <div id="adm-auto-models-preview" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl p-2.5 flex flex-wrap gap-1.5 min-h-[38px] items-center text-[11px] text-zinc-400">
+            <span>Loading package models...</span>
+          </div>
         </div>
 
         <!-- ADMIN PAID ACCOUNT FIELDS (PACKAGE CARDS + CUSTOM CREDITS) -->
@@ -888,6 +1023,7 @@
           </div>
 
           <!-- Quick Package Selection (Synced with Reseller Packages) -->
+          <input type="hidden" id="adm-selected-pkg-num" value="1">
           <div class="space-y-1.5">
             <label class="block text-xs text-zinc-300 font-medium">Quick Credit Package Selection</label>
             <div class="grid grid-cols-2 gap-2">
@@ -1063,25 +1199,82 @@
     </div>
   </div>
 
-  <!-- MODAL: ADD AI MODEL -->
+  <!-- MODAL: ADD / EDIT AI MODEL -->
   <div id="add-model-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-[#151519] border border-[#27272f] p-6 rounded-3xl shadow-2xl space-y-4">
+    <div class="w-full max-w-md bg-[#151519] border border-[#27272f] p-6 rounded-3xl shadow-2xl space-y-4">
       <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
-        <h3 class="text-sm font-bold text-white">Add Custom AI Model</h3>
+        <h3 id="model-modal-title" class="text-sm font-bold text-white">Add Custom AI Model</h3>
         <button type="button" onclick="closeAddModelModal()" class="text-zinc-500 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="add-model-form" class="space-y-3">
+        <input type="hidden" id="edit-model-orig-key" value="">
+        <input type="hidden" id="edit-model-doc-id" value="">
+        <input type="hidden" id="edit-model-builtin" value="false">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Model Display Name</label>
-          <input type="text" id="new-model-name" required placeholder="Veo 3.1 Ultra" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+          <input type="text" id="new-model-name" required placeholder="Veo 3.1 Ultra" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
         </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Model Identifier</label>
-          <input type="text" id="new-model-id" required placeholder="veo-3.1-ultra" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Model Identifier</label>
+            <input type="text" id="new-model-id" required placeholder="veo-3.1-ultra" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-purple-500">
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Category</label>
+            <select id="new-model-category" class="w-full bg-[#0a0a0c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
+              <option value="video">Video Model</option>
+              <option value="image">Image Model</option>
+            </select>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block text-xs text-amber-300 font-medium">Package Access & Credit Cost (0 = Free)</label>
+            <div class="flex items-center gap-1">
+              <span class="text-[10px] text-zinc-500">All:</span>
+              <button type="button" onclick="applyModalCostAll(0)" class="px-1.5 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-emerald-300 rounded cursor-pointer">0</button>
+              <button type="button" onclick="applyModalCostAll(10)" class="px-1.5 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-zinc-200 rounded cursor-pointer">10</button>
+              <button type="button" onclick="applyModalCostAll(15)" class="px-1.5 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-zinc-200 rounded cursor-pointer">15</button>
+              <button type="button" onclick="applyModalCostAll(20)" class="px-1.5 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-zinc-200 rounded cursor-pointer">20</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="bg-[#0a0a0c] border border-emerald-500/35 rounded-xl p-2.5 space-y-1.5">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="new-model-pkg1" checked class="accent-emerald-500">
+                <span class="text-emerald-300 font-bold text-[11px] truncate" id="mdl-modal-p1-lbl">Pkg 1</span>
+              </label>
+              <div class="flex items-center gap-1">
+                <input type="number" id="new-model-cost-pkg1" min="0" step="1" value="10" required class="w-full bg-[#151519] border border-emerald-500/30 rounded-lg px-2 py-1 text-xs font-mono text-emerald-200 focus:outline-none focus:border-emerald-400">
+                <span class="text-[9.5px] text-zinc-400 font-mono">Cr</span>
+              </div>
+            </div>
+            <div class="bg-[#0a0a0c] border border-purple-500/35 rounded-xl p-2.5 space-y-1.5">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="new-model-pkg2" checked class="accent-purple-500">
+                <span class="text-purple-300 font-bold text-[11px] truncate" id="mdl-modal-p2-lbl">Pkg 2</span>
+              </label>
+              <div class="flex items-center gap-1">
+                <input type="number" id="new-model-cost-pkg2" min="0" step="1" value="10" required class="w-full bg-[#151519] border border-purple-500/30 rounded-lg px-2 py-1 text-xs font-mono text-purple-200 focus:outline-none focus:border-purple-400">
+                <span class="text-[9.5px] text-zinc-400 font-mono">Cr</span>
+              </div>
+            </div>
+            <div class="bg-[#0a0a0c] border border-cyan-500/35 rounded-xl p-2.5 space-y-1.5">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="new-model-trial" checked class="accent-cyan-500">
+                <span class="text-cyan-300 font-bold text-[11px] truncate">Trial</span>
+              </label>
+              <div class="flex items-center gap-1">
+                <input type="number" id="new-model-cost-trial" min="0" step="1" value="10" required class="w-full bg-[#151519] border border-cyan-500/30 rounded-lg px-2 py-1 text-xs font-mono text-cyan-200 focus:outline-none focus:border-cyan-400">
+                <span class="text-[9.5px] text-zinc-400 font-mono">Cr</span>
+              </div>
+            </div>
+          </div>
+          <p class="text-[10px] text-zinc-500">টিপ: কোনো প্যাকেজে <b>0</b> বসালে সেই প্যাকেজের গ্রাহকদের জন্য মডেলটি <b>Free</b> হিসেবে কাজ করবে।</p>
         </div>
         <div class="pt-2 flex justify-end space-x-2">
           <button type="button" onclick="closeAddModelModal()" class="px-4 py-2 bg-zinc-800 text-zinc-300 text-xs rounded-xl">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-purple-600 text-white text-xs font-semibold rounded-xl">Add Model</button>
+          <button type="submit" id="model-modal-submit" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold rounded-xl">Add Model</button>
         </div>
       </form>
     </div>
@@ -2111,6 +2304,9 @@
     let admSearchTimer = null;
     let admSecondaryTimer = null;
     let admLiveTickTimer = null;
+    let admSysPollTimer = null;
+    let admModelFilter = 'all';
+    let modelControlsMap = {}; // keyed by normalized lowercase model name
     let admUserMap = new Map();
     let admModMap = new Map();
 
@@ -2126,6 +2322,10 @@
       if (admLiveTickTimer) {
         clearInterval(admLiveTickTimer);
         admLiveTickTimer = null;
+      }
+      if (admSysPollTimer) {
+        clearInterval(admSysPollTimer);
+        admSysPollTimer = null;
       }
       if (admSecondaryTimer) { clearTimeout(admSecondaryTimer); admSecondaryTimer = null; }
       if (admUsersRenderTimer) { clearTimeout(admUsersRenderTimer); admUsersRenderTimer = null; }
@@ -2417,9 +2617,144 @@
             }
           }
         }
+        if (data.system) {
+          renderVpsSystemStats(data.system);
+        } else {
+          fetchVpsSystemStats(false);
+        }
       } catch (err) {
         [1, 2, 3].forEach(n => setBrowserBadge(n, 'offline', `Worker unreachable (${err.message})`));
+        renderVpsSystemOffline(`Worker unreachable: ${err.message}`);
       }
+    }
+
+    function fmtBytesToGb(bytes) {
+      const b = Number(bytes || 0);
+      if (!Number.isFinite(b) || b <= 0) return '0.00';
+      return (b / (1024 * 1024 * 1024)).toFixed(2);
+    }
+
+    function fmtBytesAuto(bytes) {
+      const b = Number(bytes || 0);
+      if (!Number.isFinite(b) || b <= 0) return '0 MB';
+      if (b >= 1024 * 1024 * 1024) return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+      return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function fmtUptimeShort(sec) {
+      const s = Math.max(0, Math.floor(Number(sec || 0)));
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (d > 0) return `${d}d ${h}h ${m}m`;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m`;
+    }
+
+    function applyMetricBarTone(barEl, pillEl, usedPct, warnAt, critAt) {
+      if (barEl) {
+        barEl.style.width = `${Math.max(0, Math.min(100, usedPct)).toFixed(1)}%`;
+        barEl.className = `h-full rounded-full transition-all duration-300 ${usedPct >= critAt ? 'bg-red-500' : (usedPct >= warnAt ? 'bg-amber-400' : 'bg-emerald-500')}`;
+      }
+      if (pillEl) {
+        const freePct = Math.max(0, Math.min(100, 100 - usedPct));
+        pillEl.textContent = `${freePct.toFixed(1)}% Free`;
+        pillEl.className = `px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${
+          usedPct >= critAt
+            ? 'bg-red-950/70 text-red-300 border-red-500/40'
+            : (usedPct >= warnAt
+                ? 'bg-amber-950/70 text-amber-300 border-amber-500/40'
+                : 'bg-emerald-950/70 text-emerald-300 border-emerald-500/40')
+        }`;
+      }
+    }
+
+    function renderVpsSystemOffline(msg, showPatchHint = false) {
+      const dot = document.getElementById('vps-sys-dot');
+      const badge = document.getElementById('vps-sys-badge');
+      const hint = document.getElementById('vps-sys-hint');
+      if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+      if (badge) {
+        badge.textContent = showPatchHint ? 'PATCH NEEDED' : 'OFFLINE';
+        badge.className = `px-2 py-0.5 rounded-full border text-[10px] font-mono ${showPatchHint ? 'bg-amber-950/70 border-amber-500/40 text-amber-300' : 'bg-red-950/70 border-red-500/40 text-red-300'}`;
+      }
+      if (hint) {
+        hint.textContent = msg;
+        hint.classList.remove('hidden');
+      }
+    }
+
+    function renderVpsSystemStats(sys) {
+      if (!sys || typeof sys !== 'object') return;
+      const dot = document.getElementById('vps-sys-dot');
+      const badge = document.getElementById('vps-sys-badge');
+      const hint = document.getElementById('vps-sys-hint');
+      if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+      if (badge) {
+        badge.textContent = 'LIVE • 5s';
+        badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-mono text-emerald-300';
+      }
+      if (hint) hint.classList.add('hidden');
+
+      const loadArr = Array.isArray(sys.loadAvg) ? sys.loadAvg : [];
+      const loadEl = document.getElementById('vps-sys-load');
+      const upEl = document.getElementById('vps-sys-uptime');
+      const updEl = document.getElementById('vps-sys-updated');
+      if (loadEl) loadEl.textContent = `Load: ${loadArr.length ? Number(loadArr[0] || 0).toFixed(2) : '--'}`;
+      if (upEl) upEl.textContent = `Uptime: ${sys.uptimeSec ? fmtUptimeShort(sys.uptimeSec) : '--'}`;
+      if (updEl) updEl.textContent = `Updated: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+
+      if (sys.ram && Number(sys.ram.totalBytes) > 0) {
+        const tot = Number(sys.ram.totalBytes);
+        const free = Math.max(0, Number(sys.ram.freeBytes || 0));
+        const used = Math.max(0, Number(sys.ram.usedBytes ?? (tot - free)));
+        const usedPct = Number.isFinite(Number(sys.ram.usedPct)) ? Number(sys.ram.usedPct) : ((used / tot) * 100);
+        document.getElementById('vps-ram-free-gb').textContent = `${fmtBytesToGb(free)} GB`;
+        document.getElementById('vps-ram-summary').textContent = `${fmtBytesToGb(used)} / ${fmtBytesToGb(tot)} GB`;
+        document.getElementById('vps-ram-used').textContent = `Used: ${fmtBytesToGb(used)} GB (${usedPct.toFixed(1)}%)`;
+        document.getElementById('vps-ram-proc').textContent = `Worker RSS: ${sys.ram.processRssBytes ? fmtBytesAuto(sys.ram.processRssBytes) : '--'}`;
+        applyMetricBarTone(document.getElementById('vps-ram-bar'), document.getElementById('vps-ram-pct-pill'), usedPct, 70, 85);
+      }
+
+      if (sys.disk && Number(sys.disk.totalBytes) > 0) {
+        const tot = Number(sys.disk.totalBytes);
+        const free = Math.max(0, Number(sys.disk.freeBytes || 0));
+        const used = Math.max(0, Number(sys.disk.usedBytes ?? (tot - free)));
+        const usedPct = Number.isFinite(Number(sys.disk.usedPct)) ? Number(sys.disk.usedPct) : ((used / tot) * 100);
+        document.getElementById('vps-disk-free-gb').textContent = `${fmtBytesToGb(free)} GB`;
+        document.getElementById('vps-disk-summary').textContent = `${fmtBytesToGb(used)} / ${fmtBytesToGb(tot)} GB`;
+        document.getElementById('vps-disk-used').textContent = `Used: ${fmtBytesToGb(used)} GB (${usedPct.toFixed(1)}%)`;
+        document.getElementById('vps-disk-videos').textContent = `Videos dir: ${sys.disk.videosDirBytes !== undefined ? fmtBytesAuto(sys.disk.videosDirBytes) : '--'}`;
+        applyMetricBarTone(document.getElementById('vps-disk-bar'), document.getElementById('vps-disk-pct-pill'), usedPct, 75, 90);
+      }
+    }
+
+    async function fetchVpsSystemStats(showErrorToast = false) {
+      const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
+      try {
+        const r = await fetchWithTimeout(`${workerUrl}/api/v1/system`, { cache: 'no-store' }, 6500);
+        if (r.status === 404) {
+          renderVpsSystemOffline('VPS server.js-এ /api/v1/system প্যাচটি এখনো বসানো হয়নি — নতুন VPS প্যাচটি চালালেই লাইভ RAM ও Storage দেখাবে।', true);
+          return;
+        }
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        renderVpsSystemStats(d.system || d);
+      } catch (err) {
+        renderVpsSystemOffline(`VPS স্ট্যাটাস পাওয়া যায়নি (${err.message || err})`);
+        if (showErrorToast) showToast('VPS RAM/Storage চেক ব্যর্থ: ' + (err.message || err), true);
+      }
+    }
+
+    function syncVpsSystemPolling(active) {
+      if (admSysPollTimer) { clearInterval(admSysPollTimer); admSysPollTimer = null; }
+      if (!active) return;
+      fetchVpsSystemStats(false);
+      admSysPollTimer = setInterval(() => {
+        if (!document.hidden && activeAdminTab === 'monitors') {
+          fetchVpsSystemStats(false);
+        }
+      }, 5000);
     }
 
     const TAB_TITLES = {
@@ -2459,7 +2794,9 @@
         if (admDirtyTabs.monitors) { admDirtyTabs.monitors = false; renderVideoJobsTable(); }
         loadProxiesFromVps();
         checkAllVpsSlots();
+        syncVpsSystemPolling(true);
       }
+      if (t !== 'monitors') syncVpsSystemPolling(false);
       const secEl = document.getElementById(`section-${t}`);
       renderIcons(secEl || document);
     }
@@ -2497,6 +2834,7 @@
     const ADM_CACHE_KEYS = {
       users: 'flow_adm_pb_users_v1',
       models: 'flow_adm_pb_models_v1',
+      modelControls: 'flow_adm_pb_model_ctrl_v1',
       mods: 'flow_adm_pb_mods_v1',
       site: 'flow_adm_pb_site_v1'
     };
@@ -2636,6 +2974,10 @@
         if (Array.isArray(cu) && cu.length > 0 && allUsers.length === 0) {
           allUsers = cu;
           renderUsers(document.getElementById('search-users').value);
+        }
+        const cmc = JSON.parse(localStorage.getItem(ADM_CACHE_KEYS.modelControls) || 'null');
+        if (cmc && typeof cmc === 'object' && Object.keys(modelControlsMap).length === 0) {
+          modelControlsMap = cmc;
         }
         const cm = JSON.parse(localStorage.getItem(ADM_CACHE_KEYS.models) || 'null');
         if (Array.isArray(cm) && cm.length > 0 && allModels.length === 0) {
@@ -2916,7 +3258,25 @@
           if (m2) m2.textContent = `${p2Cr.toLocaleString()} Cr`;
           const kpiEl = document.getElementById('adm-kpi-pkg-rates');
           if (kpiEl) kpiEl.textContent = `৳${p1Pr.toLocaleString()} / ৳${p2Pr.toLocaleString()}`;
+          const mp1 = document.getElementById('mdl-kpi-p1-lbl');
+          const mp2 = document.getElementById('mdl-kpi-p2-lbl');
+          if (mp1) mp1.textContent = `Pkg 1 (${p1Cr.toLocaleString()} Cr)`;
+          if (mp2) mp2.textContent = `Pkg 2 (${p2Cr.toLocaleString()} Cr)`;
+          if (activeAdminTab === 'models') renderModelsList();
         }, err => console.warn(err)));
+
+        adminUnsubs.push(db.collection('settings').doc('model_controls').onSnapshot(doc => {
+          const d = doc.exists ? (doc.data() || {}) : {};
+          modelControlsMap = (d.models && typeof d.models === 'object') ? { ...d.models } : {};
+          try { localStorage.setItem(ADM_CACHE_KEYS.modelControls, JSON.stringify(modelControlsMap)); } catch(e) {}
+          updateModelDropdownOptions();
+          if (activeAdminTab === 'models') {
+            admDirtyTabs.models = false;
+            renderModelsList();
+          } else {
+            admDirtyTabs.models = true;
+          }
+        }, err => console.warn('model_controls error:', err)));
 
         adminUnsubs.push(db.collection('settings').doc('payment_config').onSnapshot(doc => {
           if (!doc.exists) return;
@@ -2994,32 +3354,50 @@
       }
     }
 
+    function getAdminModalPkgKey() {
+      const mode = document.getElementById('admin-cust-mode')?.value || 'paid';
+      const isEditingTrial = document.getElementById('admin-editing-is-trial')?.value === 'true';
+      const isEdit = Boolean(document.getElementById('modal-user-id')?.value);
+      if (mode === 'trial' || (isEdit && isEditingTrial)) return 'trial';
+      return Number(document.getElementById('adm-selected-pkg-num')?.value || 1) === 2 ? 'pkg2' : 'pkg1';
+    }
+
     function updateModelDropdownOptions(ensureModelName = '') {
-      const sel = document.getElementById('modal-assigned-model');
-      if (!sel) return;
-      const prev = ensureModelName || sel.value || '';
-      sel.innerHTML = '';
-      const active = allModels.filter(m => m.active !== false && m.name);
-      if (active.length === 0) {
-        const fallbackOpt = document.createElement('option');
-        fallbackOpt.value = 'Veo 3.1 Fast';
-        fallbackOpt.textContent = 'Veo 3.1 Fast';
-        sel.appendChild(fallbackOpt);
-      } else {
-        active.forEach(m => {
-          const opt = document.createElement('option');
-          opt.value = m.name;
-          opt.textContent = m.name;
-          sel.appendChild(opt);
-        });
+      const hid = document.getElementById('modal-assigned-model');
+      const box = document.getElementById('adm-auto-models-preview');
+      const tag = document.getElementById('adm-auto-models-pkg-tag');
+      const pkgKey = getAdminModalPkgKey();
+      const mergedAll = getMergedAllModels().filter(m => m.active !== false && m[pkgKey]);
+      const videoModels = mergedAll.filter(m => m.category === 'video');
+      const imageModels = mergedAll.filter(m => m.category === 'image');
+
+      if (tag) {
+        tag.textContent = pkgKey === 'trial' ? 'TRIAL' : (pkgKey === 'pkg2' ? 'PKG 2' : 'PKG 1');
+        tag.className = pkgKey === 'trial'
+          ? 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300'
+          : (pkgKey === 'pkg2'
+              ? 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/35 text-purple-300'
+              : 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300');
       }
-      if (prev && !Array.from(sel.options).some(o => o.value === prev)) {
-        const customOpt = document.createElement('option');
-        customOpt.value = prev;
-        customOpt.textContent = prev;
-        sel.appendChild(customOpt);
+
+      const defaultPrimary = (videoModels[0] && videoModels[0].name) || ensureModelName || 'Veo 3.1 - Lite [Lower Priority]';
+      if (hid) hid.value = defaultPrimary;
+
+      if (!box) return;
+      if (mergedAll.length === 0) {
+        box.innerHTML = `<span class="text-amber-300 text-[11px]">এই প্যাকেজে কোনো AI মডেল চালু নেই। AI Model Controls থেকে চালু করুন।</span>`;
+        return;
       }
-      if (prev) sel.value = prev;
+      box.innerHTML = [
+        ...videoModels.map(m => {
+          const c = pkgKey === 'pkg2' ? Number(m.costPkg2 ?? m.cost ?? 0) : (pkgKey === 'trial' ? Number(m.costTrial ?? m.cost ?? 0) : Number(m.costPkg1 ?? m.cost ?? 0));
+          return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-500/15 border border-blue-500/35 text-[10.5px] font-medium text-blue-200"><span>${escHtml(m.name)}</span><span class="text-[9.5px] font-mono text-amber-300">${c === 0 ? 'FREE' : c + ' Cr'}</span></span>`;
+        }),
+        ...imageModels.map(m => {
+          const c = pkgKey === 'pkg2' ? Number(m.costPkg2 ?? m.cost ?? 0) : (pkgKey === 'trial' ? Number(m.costTrial ?? m.cost ?? 0) : Number(m.costPkg1 ?? m.cost ?? 0));
+          return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-pink-500/15 border border-pink-500/35 text-[10.5px] font-medium text-pink-200"><span>${escHtml(m.name)}</span><span class="text-[9.5px] font-mono text-emerald-300">${c === 0 ? 'FREE' : c + ' Cr'}</span></span>`;
+        })
+      ].join('');
     }
 
     function setAdminUserFilter(flt) {
@@ -3173,7 +3551,7 @@
           </td>
           <td class="py-3 px-3 sm:px-4 font-mono text-zinc-400">${escHtml(u.password || '')}</td>
           <td class="py-3 px-3 sm:px-4">
-            <div class="text-purple-400 font-medium">${escHtml(u.assignedModel || 'Not Assigned')}</div>
+            <div class="text-purple-400 font-medium">${escHtml(u.assignedModel || 'Not Assigned')}${u.isTrial ? '' : (() => { const pk = detectAdminUserPkg(u); return ` <span class="ml-1 px-1.5 py-0.2 rounded text-[9px] font-mono ${pk === 2 ? 'bg-purple-500/20 text-purple-300 border border-purple-500/35' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'}">P${pk}</span>`; })()}</div>
             <div class="text-[11px] text-amber-300 font-mono">${Number(u.credits ?? 25000).toLocaleString()} Cr</div>
           </td>
           <td class="py-3 px-3 sm:px-4 font-mono text-zinc-300">${expDisplay}</td>
@@ -3261,11 +3639,23 @@
         }
       }
       syncAdmGeneratorButtons(mode, isEdit);
+      updateModelDropdownOptions();
       renderIcons(document.getElementById('user-modal'));
+    }
+
+    function detectAdminUserPkg(u) {
+      if (!u) return 1;
+      const p1 = Number((adminPackageRates[1] && adminPackageRates[1].credits) || 25000);
+      const p2 = Number((adminPackageRates[2] && adminPackageRates[2].credits) || 45000);
+      const pCr = Number(u.packageCredits || 0);
+      const ref = pCr > 0 ? pCr : Number(u.credits || 0);
+      return Math.abs(ref - p2) <= Math.abs(ref - p1) && p2 > p1 ? 2 : 1;
     }
 
     function selectAdminPresetPackage(num) {
       const pkg = adminPackageRates[num] || adminPackageRates[1];
+      const hid = document.getElementById('adm-selected-pkg-num');
+      if (hid) hid.value = String(num);
       document.getElementById('modal-credits').value = pkg.credits;
       const b1 = document.getElementById('adm-pkg-btn-1');
       const b2 = document.getElementById('adm-pkg-btn-2');
@@ -3277,6 +3667,7 @@
           ? 'p-2.5 rounded-xl border-2 border-purple-500 bg-purple-500/15 text-left transition'
           : 'p-2.5 rounded-xl border border-zinc-800 bg-[#0a0a0c] hover:border-purple-500/40 text-left transition';
       }
+      updateModelDropdownOptions();
     }
 
     function setAdminTrialHours(hrs) {
@@ -3338,6 +3729,17 @@
       document.getElementById('modal-assigned-model').value = u.assignedModel || 'Veo 3.1 Fast';
       document.getElementById('modal-expiry').value = (u.expiryDate || '').split('T')[0];
       document.getElementById('modal-credits').value = u.credits ?? 25000;
+      if (!u.isTrial) {
+        const curPkg = detectAdminUserPkg(u);
+        const hid = document.getElementById('adm-selected-pkg-num');
+        if (hid) hid.value = String(curPkg);
+        const b1 = document.getElementById('adm-pkg-btn-1');
+        const b2 = document.getElementById('adm-pkg-btn-2');
+        if (b1 && b2) {
+          b1.className = curPkg === 1 ? 'p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition' : 'p-2.5 rounded-xl border border-zinc-800 bg-[#0a0a0c] hover:border-emerald-500/40 text-left transition';
+          b2.className = curPkg === 2 ? 'p-2.5 rounded-xl border-2 border-purple-500 bg-purple-500/15 text-left transition' : 'p-2.5 rounded-xl border border-zinc-800 bg-[#0a0a0c] hover:border-purple-500/40 text-left transition';
+        }
+      }
       syncAdmGeneratorButtons('paid', true);
       document.getElementById('user-modal').classList.replace('hidden', 'flex');
       renderIcons(document.getElementById('user-modal'));
@@ -3434,6 +3836,8 @@
           return;
         }
         const credits = Number(document.getElementById('modal-credits').value) || 0;
+        const selPkgNum = Number(document.getElementById('adm-selected-pkg-num')?.value || 1) === 2 ? 2 : 1;
+        const pkgObj = adminPackageRates[selPkgNum] || adminPackageRates[1];
         const data = {
           email,
           password,
@@ -3441,6 +3845,10 @@
           expiryDate,
           credits
         };
+        if (!isEditingTrial) {
+          data.packageCredits = Number(pkgObj.credits || credits);
+          data.packagePriceBdt = Number(pkgObj.priceBdt || 0);
+        }
 
         if (id) {
           await withTimeout(db.collection('users').doc(id).update(data), 12000, 'কাস্টমার আপডেট');
@@ -4281,25 +4689,347 @@
       });
     }
 
+    const BUILT_IN_IMAGE_MODELS = [
+      { name: 'Nano Banana 3', id: 'nano-banana-3', category: 'image', cost: 0, costPkg1: 0, costPkg2: 0, costTrial: 0, active: true, pkg1: true, pkg2: true, trial: true, builtIn: true },
+      { name: 'Nano Banana 2.1', id: 'nano-banana-2.1', category: 'image', cost: 0, costPkg1: 0, costPkg2: 0, costTrial: 0, active: true, pkg1: true, pkg2: true, trial: true, builtIn: true },
+      { name: 'Nano Banana 2 Lite', id: 'nano-banana-2-lite', category: 'image', cost: 0, costPkg1: 0, costPkg2: 0, costTrial: 0, active: true, pkg1: true, pkg2: true, trial: true, builtIn: true }
+    ];
+
+    function normModelKey(name) {
+      return String(name || '').trim().toLowerCase();
+    }
+
+    function guessModelCategory(name, savedCat) {
+      if (savedCat === 'image' || savedCat === 'video') return savedCat;
+      return /nano|banana|imagen/i.test(String(name || '')) ? 'image' : 'video';
+    }
+
+    function parseValidCost(val) {
+      if (val === undefined || val === null || val === '') return null;
+      const num = Number(val);
+      return Number.isFinite(num) ? Math.max(0, Math.round(num)) : null;
+    }
+
+    function resolvePkgCost(cfg, pkgKey, fallbackCost) {
+      const safeCfg = cfg && typeof cfg === 'object' ? cfg : {};
+      const fieldMap = { pkg1: 'costPkg1', pkg2: 'costPkg2', trial: 'costTrial' };
+      const spec = parseValidCost(safeCfg[fieldMap[pkgKey]]);
+      if (spec !== null) return spec;
+      const base = parseValidCost(safeCfg.cost);
+      if (base !== null) return base;
+      return Math.max(0, Math.round(Number(fallbackCost) || 0));
+    }
+
+    function applyModalCostAll(val) {
+      const v = Math.max(0, Math.round(Number(val) || 0));
+      ['new-model-cost-pkg1', 'new-model-cost-pkg2', 'new-model-cost-trial'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      });
+    }
+
+    function applyCardCostAll(cAllId, cp1Id, cp2Id, ctrId) {
+      const raw = document.getElementById(cAllId)?.value;
+      const v = Math.max(0, Math.round(Number(raw || 0)));
+      [cp1Id, cp2Id, ctrId].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.value = v;
+          syncCardCostBadge(el);
+        }
+      });
+    }
+
+    function syncCardCostBadge(inpEl) {
+      if (!inpEl) return;
+      const badgeId = inpEl.dataset.freeBadge;
+      const bEl = badgeId ? document.getElementById(badgeId) : null;
+      const isFree = Math.max(0, Number(inpEl.value || 0)) === 0;
+      if (bEl) {
+        bEl.textContent = isFree ? 'FREE' : 'PAID';
+        bEl.className = isFree
+          ? 'text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0'
+          : 'text-[9px] font-mono font-semibold px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0';
+      }
+    }
+
+    function getMergedAllModels() {
+      const byKey = new Map();
+      // 1. Seed built-in Flow Image models (default 0 Cr Free across all packages)
+      BUILT_IN_IMAGE_MODELS.forEach(bi => {
+        const k = normModelKey(bi.name);
+        const cfg = modelControlsMap[k] || {};
+        const c1 = resolvePkgCost(cfg, 'pkg1', bi.costPkg1);
+        const c2 = resolvePkgCost(cfg, 'pkg2', bi.costPkg2);
+        const ct = resolvePkgCost(cfg, 'trial', bi.costTrial);
+        byKey.set(k, {
+          key: k,
+          docId: '',
+          name: cfg.name || bi.name,
+          id: cfg.id || bi.id,
+          category: guessModelCategory(bi.name, cfg.category || 'image'),
+          cost: c1,
+          costPkg1: c1,
+          costPkg2: c2,
+          costTrial: ct,
+          active: cfg.active !== undefined ? cfg.active !== false : true,
+          pkg1: cfg.pkg1 !== undefined ? cfg.pkg1 !== false : true,
+          pkg2: cfg.pkg2 !== undefined ? cfg.pkg2 !== false : true,
+          trial: cfg.trial !== undefined ? cfg.trial !== false : true,
+          builtIn: true
+        });
+      });
+
+      // 2. Merge PocketBase `models` collection docs with per-package overrides
+      allModels.forEach((m, idx) => {
+        if (!m || !m.name) return;
+        const k = normModelKey(m.name);
+        const cfg = modelControlsMap[k] || {};
+        const prev = byKey.get(k);
+        const cat = guessModelCategory(m.name, cfg.category || (prev && prev.category));
+        const defaultCost = cat === 'image' ? 0 : (Number(m.cost) > 0 ? Number(m.cost) : (idx === 0 ? 10 : (idx === 1 ? 20 : 15)));
+        const c1 = resolvePkgCost(cfg, 'pkg1', defaultCost);
+        const c2 = resolvePkgCost(cfg, 'pkg2', defaultCost);
+        const ct = resolvePkgCost(cfg, 'trial', defaultCost);
+        byKey.set(k, {
+          key: k,
+          docId: m.docId || (prev && prev.docId) || '',
+          name: String(cfg.name || m.name).trim(),
+          id: String(cfg.id || m.id || '').trim(),
+          category: cat,
+          cost: c1,
+          costPkg1: c1,
+          costPkg2: c2,
+          costTrial: ct,
+          active: cfg.active !== undefined ? cfg.active !== false : (m.active !== false),
+          pkg1: cfg.pkg1 !== undefined ? cfg.pkg1 !== false : true,
+          pkg2: cfg.pkg2 !== undefined ? cfg.pkg2 !== false : true,
+          trial: cfg.trial !== undefined ? cfg.trial !== false : true,
+          builtIn: Boolean(prev && prev.builtIn)
+        });
+      });
+
+      // 3. Include any extra model defined solely in settings/model_controls
+      Object.entries(modelControlsMap || {}).forEach(([rawKey, cfg]) => {
+        if (!cfg || !cfg.name) return;
+        const k = normModelKey(rawKey || cfg.name);
+        if (byKey.has(k)) return;
+        const cat = guessModelCategory(cfg.name, cfg.category);
+        const defCost = cat === 'image' ? 0 : 10;
+        const c1 = resolvePkgCost(cfg, 'pkg1', defCost);
+        const c2 = resolvePkgCost(cfg, 'pkg2', defCost);
+        const ct = resolvePkgCost(cfg, 'trial', defCost);
+        byKey.set(k, {
+          key: k,
+          docId: '',
+          name: String(cfg.name).trim(),
+          id: String(cfg.id || k.replace(/\s+/g, '-')).trim(),
+          category: cat,
+          cost: c1,
+          costPkg1: c1,
+          costPkg2: c2,
+          costTrial: ct,
+          active: cfg.active !== false,
+          pkg1: cfg.pkg1 !== false,
+          pkg2: cfg.pkg2 !== false,
+          trial: cfg.trial !== false,
+          builtIn: Boolean(cfg.builtIn)
+        });
+      });
+
+      return Array.from(byKey.values()).sort((a, b) => {
+        if (a.category !== b.category) return a.category === 'video' ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    function setModelFilter(flt) {
+      admModelFilter = flt;
+      ['all', 'video', 'image', 'pkg1', 'pkg2', 'trial'].forEach(k => {
+        const b = document.getElementById(`mdl-flt-${k}`);
+        if (!b) return;
+        b.className = k === flt
+          ? 'px-2.5 py-1 rounded-lg bg-zinc-800 text-white font-semibold transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer';
+      });
+      renderModelsList();
+    }
+
+    async function persistModelControlsMap(nextMap, successMsg = 'Model controls saved & synced live!') {
+      await withTimeout(
+        db.collection('settings').doc('model_controls').set({
+          models: nextMap,
+          updatedAt: Date.now()
+        }, { merge: true }),
+        12000,
+        'মডেল কন্ট্রোল সেভ'
+      );
+      modelControlsMap = { ...nextMap };
+      try { localStorage.setItem(ADM_CACHE_KEYS.modelControls, JSON.stringify(modelControlsMap)); } catch(e) {}
+      updateModelDropdownOptions();
+      renderModelsList();
+      if (successMsg) showToast(successMsg);
+    }
+
+    function buildEntryFromModel(m, overrides = {}) {
+      const c1 = Math.max(0, Math.round(Number(overrides.costPkg1 ?? overrides.cost ?? m.costPkg1 ?? m.cost ?? 0) || 0));
+      const c2 = Math.max(0, Math.round(Number(overrides.costPkg2 ?? overrides.cost ?? m.costPkg2 ?? m.cost ?? 0) || 0));
+      const ct = Math.max(0, Math.round(Number(overrides.costTrial ?? overrides.cost ?? m.costTrial ?? m.cost ?? 0) || 0));
+      return {
+        name: String(overrides.name ?? m.name).trim(),
+        id: String(overrides.id ?? m.id ?? '').trim(),
+        category: overrides.category === 'image' || overrides.category === 'video' ? overrides.category : m.category,
+        cost: c1,
+        costPkg1: c1,
+        costPkg2: c2,
+        costTrial: ct,
+        active: overrides.active !== undefined ? Boolean(overrides.active) : (m.active !== false),
+        pkg1: overrides.pkg1 !== undefined ? Boolean(overrides.pkg1) : Boolean(m.pkg1),
+        pkg2: overrides.pkg2 !== undefined ? Boolean(overrides.pkg2) : Boolean(m.pkg2),
+        trial: overrides.trial !== undefined ? Boolean(overrides.trial) : Boolean(m.trial),
+        builtIn: Boolean(overrides.builtIn ?? m.builtIn)
+      };
+    }
+
     function renderModelsList() {
       const list = document.getElementById('models-list');
       if (!list) return;
+      const merged = getMergedAllModels();
+      const p1Cr = Number((adminPackageRates[1] && adminPackageRates[1].credits) || 25000);
+      const p2Cr = Number((adminPackageRates[2] && adminPackageRates[2].credits) || 45000);
+
+      // Update KPIs & Modal package labels
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt('mdl-kpi-total', merged.length);
+      setTxt('mdl-kpi-video', merged.filter(m => m.category === 'video').length);
+      setTxt('mdl-kpi-image', merged.filter(m => m.category === 'image').length);
+      setTxt('mdl-kpi-p1', merged.filter(m => m.active && m.pkg1).length);
+      setTxt('mdl-kpi-p2', merged.filter(m => m.active && m.pkg2).length);
+      setTxt('mdl-kpi-trial', merged.filter(m => m.active && m.trial).length);
+      setTxt('mdl-kpi-p1-lbl', `Pkg 1 (${p1Cr.toLocaleString()} Cr)`);
+      setTxt('mdl-kpi-p2-lbl', `Pkg 2 (${p2Cr.toLocaleString()} Cr)`);
+      setTxt('mdl-modal-p1-lbl', `Pkg 1 (${Math.round(p1Cr / 1000)}K)`);
+      setTxt('mdl-modal-p2-lbl', `Pkg 2 (${Math.round(p2Cr / 1000)}K)`);
+
+      let filtered = merged;
+      if (admModelFilter === 'video') filtered = merged.filter(m => m.category === 'video');
+      else if (admModelFilter === 'image') filtered = merged.filter(m => m.category === 'image');
+      else if (admModelFilter === 'pkg1') filtered = merged.filter(m => m.pkg1);
+      else if (admModelFilter === 'pkg2') filtered = merged.filter(m => m.pkg2);
+      else if (admModelFilter === 'trial') filtered = merged.filter(m => m.trial);
+
       list.innerHTML = '';
-      allModels.forEach((m) => {
-        const safeDocId = escHtml(m.docId);
+      if (!filtered.length) {
+        list.innerHTML = `<div class="col-span-full bg-[#151519] border border-dashed border-zinc-700 p-8 rounded-2xl text-center text-xs text-zinc-400">এই ফিল্টারে কোনো AI মডেল পাওয়া যায়নি।</div>`;
+        return;
+      }
+
+      const fmtCostPill = (c) => Number(c || 0) === 0
+        ? `<span class="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">FREE</span>`
+        : `<span class="text-[9px] font-mono font-semibold px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">PAID</span>`;
+
+      filtered.forEach((m, idx) => {
+        const encKey = encodeURIComponent(m.key);
+        const encDoc = encodeURIComponent(m.docId || '');
+        const isImg = m.category === 'image';
+        const cAllId = `mdl-call-${idx}`;
+        const cp1Id = `mdl-cp1-${idx}`;
+        const cp2Id = `mdl-cp2-${idx}`;
+        const ctrId = `mdl-ctr-${idx}`;
+        const bp1Id = `mdl-bp1-${idx}`;
+        const bp2Id = `mdl-bp2-${idx}`;
+        const btrId = `mdl-btr-${idx}`;
+        const p1Id = `mdl-p1-${idx}`;
+        const p2Id = `mdl-p2-${idx}`;
+        const trId = `mdl-tr-${idx}`;
         const card = document.createElement('div');
-        card.className = "bg-[#151519] border border-zinc-800 p-4 rounded-2xl flex items-center justify-between";
+        card.dataset.modelKey = m.key;
+        card.dataset.modelDocId = m.docId || '';
+        card.className = `bg-[#151519] border ${m.active ? 'border-zinc-800 hover:border-zinc-700' : 'border-red-500/25 opacity-75'} p-4 rounded-2xl space-y-3 transition`;
         card.innerHTML = `
-          <div class="space-y-0.5">
-            <span class="text-xs sm:text-sm font-semibold text-white">${escHtml(m.name)}</span>
-            <div class="text-[10px] font-mono text-zinc-500">${escHtml(m.id)}</div>
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-bold text-white truncate">${escHtml(m.name)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono uppercase ${isImg ? 'bg-pink-500/20 text-pink-300 border border-pink-500/35' : 'bg-blue-500/20 text-blue-300 border border-blue-500/35'}">${isImg ? 'IMAGE' : 'VIDEO'}</span>
+                ${m.builtIn ? '<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 text-[9px] font-mono">BUILT-IN</span>' : ''}
+              </div>
+              <div class="text-[10px] font-mono text-zinc-500 truncate">${escHtml(m.id || m.key)}</div>
+            </div>
+
+            <div class="flex items-center space-x-1.5 shrink-0">
+              <label class="relative inline-flex items-center cursor-pointer" title="Enable / Disable model">
+                <input type="checkbox" ${m.active ? 'checked' : ''} onchange="toggleModelControl('${encKey}', '${encDoc}', ${m.active})" class="sr-only peer">
+                <div class="w-10 h-5 bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+              </label>
+              <button type="button" onclick="openEditModelModal('${encKey}')" title="Edit model" class="text-zinc-400 hover:text-purple-300 p-1.5 rounded-lg hover:bg-purple-500/10 transition cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              ${m.docId ? `<button type="button" onclick="deleteModel('${encDoc}', '${encKey}')" title="Delete custom model" class="text-zinc-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-red-500/10 transition cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : (!m.builtIn ? `<button type="button" onclick="deleteModel('', '${encKey}')" title="Remove model" class="text-zinc-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-red-500/10 transition cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : '')}
+            </div>
           </div>
-          <div class="flex items-center space-x-2">
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" ${m.active !== false ? 'checked' : ''} onchange="toggleModel('${safeDocId}', ${m.active !== false})" class="sr-only peer">
-              <div class="w-10 h-5 bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
-            </label>
-            <button type="button" onclick="deleteModel('${safeDocId}')" class="text-zinc-500 hover:text-red-400 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+
+          <!-- Quick Set All + Save Row -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-black/45 border border-zinc-800/80 rounded-xl px-2.5 py-2">
+            <span class="text-[10.5px] text-amber-300 font-medium shrink-0">💎 Set all:</span>
+            <input type="number" id="${cAllId}" min="0" step="1" value="${Number(m.costPkg1 || 0)}"
+              class="w-16 bg-[#111114] border border-amber-500/35 rounded-lg px-2 py-1 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400" />
+            <button type="button" onclick="document.getElementById('${cAllId}').value=0; applyCardCostAll('${cAllId}','${cp1Id}','${cp2Id}','${ctrId}')" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-emerald-300 cursor-pointer">0</button>
+            <button type="button" onclick="document.getElementById('${cAllId}').value=10; applyCardCostAll('${cAllId}','${cp1Id}','${cp2Id}','${ctrId}')" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-zinc-300 cursor-pointer">10</button>
+            <button type="button" onclick="document.getElementById('${cAllId}').value=15; applyCardCostAll('${cAllId}','${cp1Id}','${cp2Id}','${ctrId}')" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-zinc-300 cursor-pointer">15</button>
+            <button type="button" onclick="document.getElementById('${cAllId}').value=20; applyCardCostAll('${cAllId}','${cp1Id}','${cp2Id}','${ctrId}')" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-zinc-300 cursor-pointer">20</button>
+            <button type="button" onclick="applyCardCostAll('${cAllId}','${cp1Id}','${cp2Id}','${ctrId}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[10px] font-semibold text-zinc-200 cursor-pointer">Apply</button>
+            <button type="button" onclick="saveSingleModelCard('${encKey}', '${cp1Id}', '${cp2Id}', '${ctrId}', '${p1Id}', '${p2Id}', '${trId}')"
+              class="ml-auto px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 text-[11px] font-bold transition cursor-pointer">Save</button>
+          </div>
+
+          <!-- Per-Package Access & Separate Credit Cost Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+            <!-- Package 1 -->
+            <div class="bg-[#0f1014] border ${m.pkg1 ? 'border-emerald-500/45 bg-emerald-500/[0.06]' : 'border-zinc-800 opacity-70'} rounded-xl p-2 space-y-1.5 transition">
+              <div class="flex items-center justify-between gap-1">
+                <label class="flex items-center gap-1.5 cursor-pointer min-w-0">
+                  <input type="checkbox" id="${p1Id}" data-role="pkg1" ${m.pkg1 ? 'checked' : ''} class="accent-emerald-500 shrink-0">
+                  <span class="truncate text-emerald-300 font-bold text-[10.5px]">Pkg 1 (${Math.round(p1Cr / 1000)}K)</span>
+                </label>
+                <span id="${bp1Id}" class="shrink-0">${fmtCostPill(m.costPkg1)}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <input type="number" id="${cp1Id}" data-role="costPkg1" data-free-badge="${bp1Id}" oninput="syncCardCostBadge(this)" min="0" step="1" value="${Number(m.costPkg1 || 0)}"
+                  class="w-full bg-[#151519] border border-emerald-500/30 rounded-lg px-2 py-1 text-xs font-mono text-emerald-200 focus:outline-none focus:border-emerald-400" />
+                <span class="text-[9.5px] font-mono text-zinc-400 shrink-0">Cr</span>
+              </div>
+            </div>
+
+            <!-- Package 2 -->
+            <div class="bg-[#0f1014] border ${m.pkg2 ? 'border-purple-500/45 bg-purple-500/[0.06]' : 'border-zinc-800 opacity-70'} rounded-xl p-2 space-y-1.5 transition">
+              <div class="flex items-center justify-between gap-1">
+                <label class="flex items-center gap-1.5 cursor-pointer min-w-0">
+                  <input type="checkbox" id="${p2Id}" data-role="pkg2" ${m.pkg2 ? 'checked' : ''} class="accent-purple-500 shrink-0">
+                  <span class="truncate text-purple-300 font-bold text-[10.5px]">Pkg 2 (${Math.round(p2Cr / 1000)}K)</span>
+                </label>
+                <span id="${bp2Id}" class="shrink-0">${fmtCostPill(m.costPkg2)}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <input type="number" id="${cp2Id}" data-role="costPkg2" data-free-badge="${bp2Id}" oninput="syncCardCostBadge(this)" min="0" step="1" value="${Number(m.costPkg2 || 0)}"
+                  class="w-full bg-[#151519] border border-purple-500/30 rounded-lg px-2 py-1 text-xs font-mono text-purple-200 focus:outline-none focus:border-purple-400" />
+                <span class="text-[9.5px] font-mono text-zinc-400 shrink-0">Cr</span>
+              </div>
+            </div>
+
+            <!-- Trial -->
+            <div class="bg-[#0f1014] border ${m.trial ? 'border-cyan-500/45 bg-cyan-500/[0.06]' : 'border-zinc-800 opacity-70'} rounded-xl p-2 space-y-1.5 transition">
+              <div class="flex items-center justify-between gap-1">
+                <label class="flex items-center gap-1.5 cursor-pointer min-w-0">
+                  <input type="checkbox" id="${trId}" data-role="trial" ${m.trial ? 'checked' : ''} class="accent-cyan-500 shrink-0">
+                  <span class="truncate text-cyan-300 font-bold text-[10.5px]">Trial</span>
+                </label>
+                <span id="${btrId}" class="shrink-0">${fmtCostPill(m.costTrial)}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <input type="number" id="${ctrId}" data-role="costTrial" data-free-badge="${btrId}" oninput="syncCardCostBadge(this)" min="0" step="1" value="${Number(m.costTrial || 0)}"
+                  class="w-full bg-[#151519] border border-cyan-500/30 rounded-lg px-2 py-1 text-xs font-mono text-cyan-200 focus:outline-none focus:border-cyan-400" />
+                <span class="text-[9.5px] font-mono text-zinc-400 shrink-0">Cr</span>
+              </div>
+            </div>
           </div>
         `;
         list.appendChild(card);
@@ -4307,42 +5037,196 @@
       renderIcons(list);
     }
 
-    async function toggleModel(docId, act) {
+    async function saveSingleModelCard(encKey, cp1Id, cp2Id, ctrId, p1Id, p2Id, trId) {
+      const key = decodeURIComponent(encKey);
+      const merged = getMergedAllModels();
+      const target = merged.find(x => x.key === key);
+      if (!target) return;
+      const costPkg1 = Math.max(0, Math.round(Number(document.getElementById(cp1Id)?.value || 0)));
+      const costPkg2 = Math.max(0, Math.round(Number(document.getElementById(cp2Id)?.value || 0)));
+      const costTrial = Math.max(0, Math.round(Number(document.getElementById(ctrId)?.value || 0)));
+      const nextP1 = Boolean(document.getElementById(p1Id)?.checked);
+      const nextP2 = Boolean(document.getElementById(p2Id)?.checked);
+      const nextTr = Boolean(document.getElementById(trId)?.checked);
+      const nextMap = { ...modelControlsMap };
+      nextMap[key] = buildEntryFromModel(target, { costPkg1, costPkg2, costTrial, pkg1: nextP1, pkg2: nextP2, trial: nextTr });
       try {
-        await db.collection('models').doc(docId).update({ active: !act });
-        showToast("Model updated!");
+        await persistModelControlsMap(nextMap, `${target.name} সেভ হয়েছে (P1:${costPkg1} / P2:${costPkg2} / T:${costTrial} Cr)`);
+        if (target.docId) {
+          db.collection('models').doc(target.docId).update({ cost: costPkg1 }).catch(() => {});
+        }
+      } catch (err) {
+        showToast('মডেল সেভ ত্রুটি: ' + formatFsError(err), true);
+      }
+    }
+
+    async function saveAllModelControls() {
+      const btn = document.getElementById('btn-save-all-models');
+      if (btn) btn.disabled = true;
+      try {
+        const merged = getMergedAllModels();
+        const nextMap = { ...modelControlsMap };
+        merged.forEach(m => { nextMap[m.key] = buildEntryFromModel(m); });
+
+        document.querySelectorAll('#models-list [data-model-key]').forEach(card => {
+          const k = card.dataset.modelKey;
+          const base = merged.find(x => x.key === k);
+          if (!base) return;
+          const c1El = card.querySelector('[data-role="costPkg1"]');
+          const c2El = card.querySelector('[data-role="costPkg2"]');
+          const ctEl = card.querySelector('[data-role="costTrial"]');
+          const p1El = card.querySelector('[data-role="pkg1"]');
+          const p2El = card.querySelector('[data-role="pkg2"]');
+          const trEl = card.querySelector('[data-role="trial"]');
+          nextMap[k] = buildEntryFromModel(base, {
+            costPkg1: Math.max(0, Math.round(Number(c1El ? c1El.value : base.costPkg1) || 0)),
+            costPkg2: Math.max(0, Math.round(Number(c2El ? c2El.value : base.costPkg2) || 0)),
+            costTrial: Math.max(0, Math.round(Number(ctEl ? ctEl.value : base.costTrial) || 0)),
+            pkg1: p1El ? p1El.checked : base.pkg1,
+            pkg2: p2El ? p2El.checked : base.pkg2,
+            trial: trEl ? trEl.checked : base.trial
+          });
+        });
+
+        await persistModelControlsMap(nextMap, 'সব AI মডেলের প্যাকেজভিত্তিক ক্রেডিট সেটিংস লাইভ সেভ হয়েছে!');
+      } catch (err) {
+        showToast('সেভ ত্রুটি: ' + formatFsError(err), true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function toggleModelControl(encKey, encDoc, act) {
+      const key = decodeURIComponent(encKey);
+      const docId = decodeURIComponent(encDoc || '');
+      const merged = getMergedAllModels();
+      const target = merged.find(x => x.key === key);
+      if (!target) return;
+      const nextActive = !act;
+      const nextMap = { ...modelControlsMap };
+      nextMap[key] = buildEntryFromModel(target, { active: nextActive });
+      try {
+        await persistModelControlsMap(nextMap, `${target.name} ${nextActive ? 'চালু' : 'বন্ধ'} করা হয়েছে!`);
+        if (docId) {
+          db.collection('models').doc(docId).update({ active: nextActive }).catch(() => {});
+        }
       } catch (err) {
         showToast('মডেল আপডেট ত্রুটি: ' + (err.message || err), true);
       }
     }
-    function deleteModel(docId) {
+
+    async function toggleModel(docId, act) {
+      const m = allModels.find(x => x.docId === docId);
+      if (!m) return;
+      return toggleModelControl(encodeURIComponent(normModelKey(m.name)), encodeURIComponent(docId), act);
+    }
+
+    function deleteModel(encDoc, encKey) {
+      const docId = decodeURIComponent(encDoc || '');
+      const key = decodeURIComponent(encKey || '');
       openCustomConfirm("Delete Model?", "এই AI মডেলটি তালিকা থেকে মুছে ফেলতে চান?", async () => {
-        await db.collection('models').doc(docId).delete();
+        if (docId) await db.collection('models').doc(docId).delete().catch(() => {});
+        const nextMap = { ...modelControlsMap };
+        if (key && nextMap[key]) delete nextMap[key];
+        await db.collection('settings').doc('model_controls').set({ models: nextMap, updatedAt: Date.now() }, { merge: false });
+        modelControlsMap = nextMap;
+        try { localStorage.setItem(ADM_CACHE_KEYS.modelControls, JSON.stringify(modelControlsMap)); } catch(e) {}
+        renderModelsList();
         showToast("Model deleted!");
       });
     }
+
     function openAddModelModal() {
       document.getElementById('add-model-form').reset();
+      document.getElementById('edit-model-orig-key').value = '';
+      document.getElementById('edit-model-doc-id').value = '';
+      document.getElementById('edit-model-builtin').value = 'false';
+      document.getElementById('model-modal-title').textContent = 'Add Custom AI Model';
+      document.getElementById('model-modal-submit').textContent = 'Add Model';
+      document.getElementById('new-model-category').value = 'video';
+      applyModalCostAll(10);
+      document.getElementById('new-model-pkg1').checked = true;
+      document.getElementById('new-model-pkg2').checked = true;
+      document.getElementById('new-model-trial').checked = true;
       document.getElementById('add-model-modal').classList.replace('hidden', 'flex');
-      renderIcons();
+      renderIcons(document.getElementById('add-model-modal'));
     }
+
+    function openEditModelModal(encKey) {
+      const key = decodeURIComponent(encKey);
+      const m = getMergedAllModels().find(x => x.key === key);
+      if (!m) return;
+      document.getElementById('edit-model-orig-key').value = m.key;
+      document.getElementById('edit-model-doc-id').value = m.docId || '';
+      document.getElementById('edit-model-builtin').value = m.builtIn ? 'true' : 'false';
+      document.getElementById('model-modal-title').textContent = `Edit Model: ${m.name}`;
+      document.getElementById('model-modal-submit').textContent = 'Save Model';
+      document.getElementById('new-model-name').value = m.name;
+      document.getElementById('new-model-id').value = m.id || '';
+      document.getElementById('new-model-category').value = m.category;
+      document.getElementById('new-model-cost-pkg1').value = Number(m.costPkg1 ?? m.cost ?? 0);
+      document.getElementById('new-model-cost-pkg2').value = Number(m.costPkg2 ?? m.cost ?? 0);
+      document.getElementById('new-model-cost-trial').value = Number(m.costTrial ?? m.cost ?? 0);
+      document.getElementById('new-model-pkg1').checked = Boolean(m.pkg1);
+      document.getElementById('new-model-pkg2').checked = Boolean(m.pkg2);
+      document.getElementById('new-model-trial').checked = Boolean(m.trial);
+      document.getElementById('add-model-modal').classList.replace('hidden', 'flex');
+      renderIcons(document.getElementById('add-model-modal'));
+    }
+
     function closeAddModelModal() {
       document.getElementById('add-model-modal').classList.replace('flex', 'hidden');
     }
+
     document.getElementById('add-model-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const origKey = document.getElementById('edit-model-orig-key').value;
+      const docId = document.getElementById('edit-model-doc-id').value;
+      const builtIn = document.getElementById('edit-model-builtin').value === 'true';
       const name = document.getElementById('new-model-name').value.trim();
       const id = document.getElementById('new-model-id').value.trim();
+      const category = document.getElementById('new-model-category').value === 'image' ? 'image' : 'video';
+      const costPkg1 = Math.max(0, Math.round(Number(document.getElementById('new-model-cost-pkg1').value || 0)));
+      const costPkg2 = Math.max(0, Math.round(Number(document.getElementById('new-model-cost-pkg2').value || 0)));
+      const costTrial = Math.max(0, Math.round(Number(document.getElementById('new-model-cost-trial').value || 0)));
+      const pkg1 = Boolean(document.getElementById('new-model-pkg1').checked);
+      const pkg2 = Boolean(document.getElementById('new-model-pkg2').checked);
+      const trial = Boolean(document.getElementById('new-model-trial').checked);
       if (!name || !id) return;
+      const newKey = normModelKey(name);
+
       try {
-        await withTimeout(db.collection('models').add({ name, id, active: true }), 10000, 'মডেল সেভ');
+        const nextMap = { ...modelControlsMap };
+        if (origKey && origKey !== newKey) delete nextMap[origKey];
+        const existingCfg = (origKey && modelControlsMap[origKey]) || {};
+        nextMap[newKey] = {
+          name,
+          id,
+          category,
+          cost: costPkg1,
+          costPkg1,
+          costPkg2,
+          costTrial,
+          active: existingCfg.active !== undefined ? existingCfg.active !== false : true,
+          pkg1,
+          pkg2,
+          trial,
+          builtIn
+        };
+
+        // Keep `models` collection in sync for custom/video models so legacy views stay accurate
+        if (docId) {
+          await db.collection('models').doc(docId).update({ name, id, cost: costPkg1 }).catch(() => {});
+        } else if (!origKey && !builtIn) {
+          await withTimeout(db.collection('models').add({ name, id, active: true, cost: costPkg1 }), 10000, 'মডেল সেভ').catch(() => {});
+        }
+
+        await persistModelControlsMap(nextMap, origKey ? `${name} আপডেট হয়েছে!` : `${name} যোগ করা হয়েছে!`);
         closeAddModelModal();
-        showToast("New model added!");
       } catch (err) {
         showToast('মডেল সেভ ত্রুটি: ' + formatFsError(err), true);
       }
     });
-
     let admToastTimer = null;
     function showToast(msg, isError = false) {
       const t = document.getElementById('toast');
