@@ -284,7 +284,7 @@
                   <i data-lucide="server" class="w-4 h-4"></i>
                   <span>২৪/৭ ৩টি ক্রোম ব্রাউজার, রেসিডেন্সিয়াল প্রক্সি ও লগইন/লগআউট হাব</span>
                 </h3>
-                <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">এখান থেকেই প্রতিটি ব্রাউজারের রেসিডেন্সিয়াল প্রক্সি <b>Add / Change / Test / Delete</b> করুন এবং লাইভ স্ট্যাটাস দেখুন (পাসওয়ার্ড শুধু VPS-এ নিরাপদে সেভ থাকে, ডেটাবেজে নয়)।</p>
+                <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">এখান থেকেই প্রতিটি ব্রাউজার স্লট <b>Start / Stop / Restart</b> করুন এবং রেসিডেন্সিয়াল প্রক্সি <b>Add / Change / Test / Delete</b> করুন (বন্ধ স্লটে ০ MB RAM খরচ হয়, Google লগইন সেভ থাকে)।</p>
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
@@ -502,14 +502,21 @@
                     <span>Logout Account</span>
                   </button>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="sync-btn-1" onclick="activateServerSlot(1)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
-                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                    <span>Enable Slot</span>
+                <div class="flex items-center justify-between gap-1.5 text-[10px] font-mono bg-zinc-950/75 border border-zinc-800/90 rounded-lg px-2 py-1">
+                  <span id="slot-power-1" class="text-zinc-400 truncate">Engine: Checking...</span>
+                  <button type="button" id="restart-btn-1" onclick="restartServerSlot(1)" title="Restart only Browser 1 (keeps Google login & other slots untouched)"
+                    class="text-[9.5px] text-cyan-300 hover:text-cyan-200 underline shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                    Restart
                   </button>
-                  <button type="button" onclick="pauseServerSlot(1)" class="w-full py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
-                    <i data-lucide="pause" class="w-3.5 h-3.5"></i>
-                    <span>Pause Slot</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" id="sync-btn-1" onclick="activateServerSlot(1)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="power" class="w-3.5 h-3.5"></i>
+                    <span id="sync-btn-lbl-1">Start / Enable</span>
+                  </button>
+                  <button type="button" id="pause-btn-1" onclick="pauseServerSlot(1)" class="w-full py-1.5 bg-zinc-800 hover:bg-red-600/80 text-zinc-300 hover:text-white border border-zinc-700/70 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                    <span id="pause-btn-lbl-1">Stop / Off</span>
                   </button>
                 </div>
                 <div id="mon-meta-1" class="text-[10px] text-zinc-400 font-mono truncate">IP: Checking...</div>
@@ -591,14 +598,21 @@
                     <span>Logout Account</span>
                   </button>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="sync-btn-2" onclick="activateServerSlot(2)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
-                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                    <span>Enable Slot</span>
+                <div class="flex items-center justify-between gap-1.5 text-[10px] font-mono bg-zinc-950/75 border border-zinc-800/90 rounded-lg px-2 py-1">
+                  <span id="slot-power-2" class="text-zinc-400 truncate">Engine: Checking...</span>
+                  <button type="button" id="restart-btn-2" onclick="restartServerSlot(2)" title="Restart only Browser 2 (keeps Google login & other slots untouched)"
+                    class="text-[9.5px] text-cyan-300 hover:text-cyan-200 underline shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                    Restart
                   </button>
-                  <button type="button" onclick="pauseServerSlot(2)" class="w-full py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
-                    <i data-lucide="pause" class="w-3.5 h-3.5"></i>
-                    <span>Pause Slot</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" id="sync-btn-2" onclick="activateServerSlot(2)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="power" class="w-3.5 h-3.5"></i>
+                    <span id="sync-btn-lbl-2">Start / Enable</span>
+                  </button>
+                  <button type="button" id="pause-btn-2" onclick="pauseServerSlot(2)" class="w-full py-1.5 bg-zinc-800 hover:bg-red-600/80 text-zinc-300 hover:text-white border border-zinc-700/70 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                    <span id="pause-btn-lbl-2">Stop / Off</span>
                   </button>
                 </div>
                 <div id="mon-meta-2" class="text-[10px] text-zinc-400 font-mono truncate">IP: Checking...</div>
@@ -680,14 +694,21 @@
                     <span>Logout Account</span>
                   </button>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="sync-btn-3" onclick="activateServerSlot(3)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
-                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                    <span>Enable Slot</span>
+                <div class="flex items-center justify-between gap-1.5 text-[10px] font-mono bg-zinc-950/75 border border-zinc-800/90 rounded-lg px-2 py-1">
+                  <span id="slot-power-3" class="text-zinc-400 truncate">Engine: Checking...</span>
+                  <button type="button" id="restart-btn-3" onclick="restartServerSlot(3)" title="Restart only Browser 3 (keeps Google login & other slots untouched)"
+                    class="text-[9.5px] text-cyan-300 hover:text-cyan-200 underline shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                    Restart
                   </button>
-                  <button type="button" onclick="pauseServerSlot(3)" class="w-full py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition">
-                    <i data-lucide="pause" class="w-3.5 h-3.5"></i>
-                    <span>Pause Slot</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" id="sync-btn-3" onclick="activateServerSlot(3)" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="power" class="w-3.5 h-3.5"></i>
+                    <span id="sync-btn-lbl-3">Start / Enable</span>
+                  </button>
+                  <button type="button" id="pause-btn-3" onclick="pauseServerSlot(3)" class="w-full py-1.5 bg-zinc-800 hover:bg-red-600/80 text-zinc-300 hover:text-white border border-zinc-700/70 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                    <span id="pause-btn-lbl-3">Stop / Off</span>
                   </button>
                 </div>
                 <div id="mon-meta-3" class="text-[10px] text-zinc-400 font-mono truncate">IP: Checking...</div>
@@ -2657,6 +2678,12 @@
         } else if (statusType === 'login_needed') {
           badge.className = "text-[10px] bg-amber-950 text-amber-300 px-2 py-0.5 rounded-full font-mono font-bold";
           badge.textContent = "LOGIN NEEDED";
+        } else if (statusType === 'stopped') {
+          badge.className = "text-[10px] bg-zinc-800 text-zinc-300 border border-zinc-700 px-2 py-0.5 rounded-full font-mono font-bold";
+          badge.textContent = "OFF (STOPPED)";
+        } else if (statusType === 'starting') {
+          badge.className = "text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-500/40 px-2 py-0.5 rounded-full font-mono font-bold";
+          badge.textContent = "STARTING...";
         } else {
           badge.className = "text-[10px] bg-red-950 text-red-400 px-2 py-0.5 rounded-full font-mono font-bold";
           badge.textContent = "OFFLINE";
@@ -2668,6 +2695,15 @@
     }
 
     function openBrowserLoginWindow(slotNum) {
+      const pst = slotControlStates[slotNum];
+      if (pst && !pst.running && !pst.enabled) {
+        showToast(`Browser ${slotNum} বর্তমানে বন্ধ আছে — আগে "Start / Enable" চেপে চালু করুন!`, true);
+        return;
+      }
+      if (pst && pst.enabled && !pst.vncReady) {
+        showToast(`Browser ${slotNum} চালু হচ্ছে — কয়েক সেকেন্ড পর আবার ক্লিক করুন।`, true);
+        return;
+      }
       const raw = document.getElementById(`login-url-${slotNum}`).value.trim();
       const targetUrl = raw || PERMANENT_LINKS[`vnc${slotNum}`];
       window.open(targetUrl, `VpsBrowser_${slotNum}`, 'width=1366,height=780,menubar=no,toolbar=no,location=no,status=no,resizable=yes');
@@ -2711,10 +2747,161 @@
       );
     }
 
-    async function activateServerSlot(slotNum) {
+    const slotControlStates = { 1: null, 2: null, 3: null };
+    const slotOpBusy = { 1: false, 2: false, 3: false };
+
+    function renderSlotPowerState(slotNum, st) {
+      slotControlStates[slotNum] = st || null;
+      const pwrEl = document.getElementById(`slot-power-${slotNum}`);
+      const startBtn = document.getElementById(`sync-btn-${slotNum}`);
+      const startLbl = document.getElementById(`sync-btn-lbl-${slotNum}`);
+      const stopBtn = document.getElementById(`pause-btn-${slotNum}`);
+      const stopLbl = document.getElementById(`pause-btn-lbl-${slotNum}`);
+      const rstBtn = document.getElementById(`restart-btn-${slotNum}`);
+      const isBusy = Boolean(slotOpBusy[slotNum]);
+
+      if (!st) {
+        if (pwrEl) {
+          pwrEl.textContent = getAdminProxyToken() ? 'Engine: Checking...' : 'Engine: Connect Token';
+          pwrEl.className = 'text-zinc-400 truncate';
+        }
+        if (startBtn) startBtn.disabled = isBusy;
+        if (stopBtn) stopBtn.disabled = isBusy;
+        if (rstBtn) rstBtn.disabled = isBusy;
+        return;
+      }
+
+      if (st.enabled && st.running && st.cdpReady) {
+        if (pwrEl) {
+          pwrEl.textContent = `Engine: ON • CDP ${9220 + slotNum}`;
+          pwrEl.className = 'text-emerald-300 font-semibold truncate';
+        }
+        if (startBtn) {
+          startBtn.disabled = true;
+          startBtn.className = 'w-full py-1.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 opacity-75 cursor-default';
+        }
+        if (startLbl) startLbl.textContent = 'Running';
+        if (stopBtn) {
+          stopBtn.disabled = isBusy;
+          stopBtn.className = 'w-full py-1.5 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+        }
+        if (stopLbl) stopLbl.textContent = isBusy ? 'Stopping...' : 'Stop / Off';
+        if (rstBtn) rstBtn.disabled = isBusy;
+      } else if (st.enabled) {
+        if (pwrEl) {
+          pwrEl.textContent = 'Engine: Starting...';
+          pwrEl.className = 'text-amber-300 font-semibold truncate';
+        }
+        if (startBtn) {
+          startBtn.disabled = isBusy;
+          startBtn.className = 'w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50';
+        }
+        if (startLbl) startLbl.textContent = isBusy ? 'Starting...' : 'Retry Start';
+        if (stopBtn) {
+          stopBtn.disabled = isBusy;
+          stopBtn.className = 'w-full py-1.5 bg-zinc-800 hover:bg-red-600/80 text-zinc-300 hover:text-white border border-zinc-700/70 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 transition cursor-pointer';
+        }
+        if (stopLbl) stopLbl.textContent = 'Stop / Off';
+        if (rstBtn) rstBtn.disabled = isBusy;
+      } else {
+        if (pwrEl) {
+          pwrEl.textContent = 'Engine: OFF (0 MB RAM)';
+          pwrEl.className = 'text-zinc-400 truncate';
+        }
+        if (startBtn) {
+          startBtn.disabled = isBusy;
+          startBtn.className = 'w-full py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-lg flex items-center justify-center gap-1 transition shadow cursor-pointer disabled:opacity-50';
+        }
+        if (startLbl) startLbl.textContent = isBusy ? 'Starting...' : 'Start / Enable';
+        if (stopBtn) {
+          stopBtn.disabled = true;
+          stopBtn.className = 'w-full py-1.5 bg-zinc-900 text-zinc-500 border border-zinc-800 font-semibold text-xs rounded-lg flex items-center justify-center gap-1 opacity-60 cursor-not-allowed';
+        }
+        if (stopLbl) stopLbl.textContent = 'Stopped';
+        if (rstBtn) rstBtn.disabled = true;
+        setBrowserBadge(slotNum, 'stopped', 'Stopped from Admin Panel • Click Start / Enable');
+      }
+    }
+
+    async function loadSlotsControlFromVps(showToastOnErr = false) {
+      const workerUrl = normalizeUrl(document.getElementById('global-tunnel-url').value, PERMANENT_LINKS.workerUrl);
+      if (!getAdminProxyToken()) {
+        [1, 2, 3].forEach(n => renderSlotPowerState(n, null));
+        return false;
+      }
       try {
-        const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
-        const loginUrl = document.getElementById(`login-url-${slotNum}`).value.trim() || PERMANENT_LINKS[`vnc${slotNum}`];
+        const r = await fetchWithTimeout(`${workerUrl}/api/v1/slots-control`, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: pxAuthHeaders(false)
+        }, 10000);
+        if (r.status === 404) {
+          [1, 2, 3].forEach(n => {
+            const pwrEl = document.getElementById(`slot-power-${n}`);
+            if (pwrEl) {
+              pwrEl.textContent = 'Engine: Patch needed';
+              pwrEl.className = 'text-amber-300 truncate';
+            }
+          });
+          return false;
+        }
+        if (r.status === 401) return false;
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
+        if (d.slots) {
+          for (const n of [1, 2, 3]) {
+            if (d.slots[n]) renderSlotPowerState(n, d.slots[n]);
+          }
+        }
+        renderIcons(document.getElementById('section-monitors'));
+        return true;
+      } catch (err) {
+        if (showToastOnErr) showToast('Slot স্ট্যাটাস লোড ব্যর্থ: ' + (err.message || err), true);
+        return false;
+      }
+    }
+
+    async function activateServerSlot(slotNum) {
+      const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
+      const loginUrl = document.getElementById(`login-url-${slotNum}`).value.trim() || PERMANENT_LINKS[`vnc${slotNum}`];
+
+      if (!getAdminProxyToken()) {
+        showToast('আগে উপরে VPS Proxy Token দিয়ে "Connect Token" চাপুন!', true);
+        const ti = document.getElementById('admin-proxy-token');
+        if (ti) ti.focus();
+        return;
+      }
+
+      slotOpBusy[slotNum] = true;
+      const startBtn = document.getElementById(`sync-btn-${slotNum}`);
+      const startLbl = document.getElementById(`sync-btn-lbl-${slotNum}`);
+      if (startBtn) startBtn.disabled = true;
+      if (startLbl) startLbl.textContent = 'Starting...';
+      setBrowserBadge(slotNum, 'starting', `Starting Browser ${slotNum} on VPS (10-15s)...`);
+
+      try {
+        const r = await fetchWithTimeout(`${workerUrl}/api/v1/slots-control/${slotNum}`, {
+          method: 'POST',
+          headers: pxAuthHeaders(true),
+          body: JSON.stringify({ slot: slotNum, action: 'start' })
+        }, 40000);
+
+        if (r.status === 404) {
+          await withTimeout(db.collection('server_slots').doc(`slot_${slotNum}`).set({
+            slotNumber: slotNum,
+            url: workerUrl,
+            loginUrl: loginUrl,
+            proxyString: '',
+            proxyActive: true,
+            lastSyncedAt: Date.now()
+          }, { merge: true }), 10000, 'Slot সক্রিয়');
+          showToast(`DB-তে Browser ${slotNum} সক্রিয় হয়েছে — তবে VPS-এ ADMIN_SLOT_CONTROL_V1 প্যাচটি এখনো বসানো হয়নি!`, true);
+          return;
+        }
+
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
+
         await withTimeout(db.collection('server_slots').doc(`slot_${slotNum}`).set({
           slotNumber: slotNum,
           url: workerUrl,
@@ -2722,23 +2909,126 @@
           proxyString: '',
           proxyActive: true,
           lastSyncedAt: Date.now()
-        }, { merge: true }), 10000, 'Slot সক্রিয়');
-        showToast(`Browser ${slotNum} সক্রিয় করা হয়েছে!`);
-        checkAllVpsSlots();
+        }, { merge: true }), 10000, 'Slot সিঙ্ক');
+
+        if (d.slots) {
+          for (const n of [1, 2, 3]) {
+            if (d.slots[n]) renderSlotPowerState(n, d.slots[n]);
+          }
+        }
+        showToast(`✅ Browser ${slotNum} চালু হয়েছে! এবার "Login Browser" চেপে Google Flow অ্যাকাউন্ট লগইন করুন।`);
+        setTimeout(() => { checkAllVpsSlots(); fetchVpsSystemStats(false); }, 1500);
       } catch (err) {
-        showToast(formatFsError(err), true);
+        showToast(`Browser ${slotNum} চালু করতে ত্রুটি: ${err.message || err}`, true);
+        await loadSlotsControlFromVps(false);
+        checkAllVpsSlots();
+      } finally {
+        slotOpBusy[slotNum] = false;
+        if (slotControlStates[slotNum]) renderSlotPowerState(slotNum, slotControlStates[slotNum]);
+        else if (startBtn) startBtn.disabled = false;
+        renderIcons(document.getElementById('section-monitors'));
       }
     }
 
-    async function pauseServerSlot(slotNum) {
-      try {
-        await withTimeout(db.collection('server_slots').doc(`slot_${slotNum}`).set({
-          proxyActive: false
-        }, { merge: true }), 10000, 'Slot পজ');
-        showToast(`Browser ${slotNum} সাময়িক পজ রাখা হয়েছে`);
-      } catch (err) {
-        showToast(formatFsError(err), true);
+    function pauseServerSlot(slotNum) {
+      if (!getAdminProxyToken()) {
+        showToast('আগে উপরে VPS Proxy Token দিয়ে "Connect Token" চাপুন!', true);
+        const ti = document.getElementById('admin-proxy-token');
+        if (ti) ti.focus();
+        return;
       }
+      const otherOn = [1, 2, 3].some(n => n !== slotNum && slotControlStates[n] && slotControlStates[n].enabled);
+      const desc = otherOn
+        ? `Browser ${slotNum}-এর Chrome ও VNC প্রসেস VPS থেকে বন্ধ হবে এবং এর ব্যবহৃত RAM ফ্রি হয়ে যাবে। Google লগইন সেশন অক্ষত থাকবে — পরে আবার "Start / Enable" চাপলেই চালু হবে।`
+        : `⚠️ সতর্কতা: অন্য কোনো ব্রাউজার স্লট চালু নেই! Browser ${slotNum} বন্ধ করলে সব ব্রাউজার বন্ধ থাকবে এবং গ্রাহকরা ভিডিও জেনারেট করতে পারবে না। তবুও বন্ধ করতে চান?`;
+
+      openCustomConfirm(`Stop Browser ${slotNum} on VPS?`, desc, async () => {
+        const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
+        slotOpBusy[slotNum] = true;
+        const stopBtn = document.getElementById(`pause-btn-${slotNum}`);
+        const stopLbl = document.getElementById(`pause-btn-lbl-${slotNum}`);
+        if (stopBtn) stopBtn.disabled = true;
+        if (stopLbl) stopLbl.textContent = 'Stopping...';
+
+        try {
+          const r = await fetchWithTimeout(`${workerUrl}/api/v1/slots-control/${slotNum}`, {
+            method: 'POST',
+            headers: pxAuthHeaders(true),
+            body: JSON.stringify({ slot: slotNum, action: 'stop' })
+          }, 30000);
+
+          if (r.status === 404) {
+            await withTimeout(db.collection('server_slots').doc(`slot_${slotNum}`).set({
+              proxyActive: false
+            }, { merge: true }), 10000, 'Slot পজ');
+            showToast(`DB-তে পজ হয়েছে — ব্রাউজার বন্ধ করতে VPS-এ ADMIN_SLOT_CONTROL_V1 প্যাচটি চালান!`, true);
+            return;
+          }
+
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
+
+          await withTimeout(db.collection('server_slots').doc(`slot_${slotNum}`).set({
+            proxyActive: false,
+            lastStoppedAt: Date.now()
+          }, { merge: true }), 10000, 'Slot স্টপ সিঙ্ক');
+
+          if (d.slots) {
+            for (const n of [1, 2, 3]) {
+              if (d.slots[n]) renderSlotPowerState(n, d.slots[n]);
+            }
+          }
+          setBrowserBadge(slotNum, 'stopped', 'Stopped from Admin Panel • 0 MB RAM');
+          showToast(`Browser ${slotNum} বন্ধ হয়েছে — RAM ফ্রি করা হয়েছে (Google লগইন সেভ আছে)।`);
+          setTimeout(() => { fetchVpsSystemStats(false); checkAllVpsSlots(); }, 1500);
+        } catch (err) {
+          showToast(`Browser ${slotNum} বন্ধ করতে ত্রুটি: ${err.message || err}`, true);
+        } finally {
+          slotOpBusy[slotNum] = false;
+          if (slotControlStates[slotNum]) renderSlotPowerState(slotNum, slotControlStates[slotNum]);
+          renderIcons(document.getElementById('section-monitors'));
+        }
+      });
+    }
+
+    function restartServerSlot(slotNum) {
+      if (!getAdminProxyToken()) {
+        showToast('আগে উপরে VPS Proxy Token দিয়ে "Connect Token" চাপুন!', true);
+        return;
+      }
+      openCustomConfirm(
+        `Restart Browser ${slotNum} Only?`,
+        `শুধুমাত্র Browser ${slotNum}-এর Chrome রিস্টার্ট হবে (অন্য স্লট ও Google লগইন সেশন অক্ষত থাকবে)।`,
+        async () => {
+          const workerUrl = normalizeUrl(document.getElementById(`mon-url-${slotNum}`).value, PERMANENT_LINKS.workerUrl);
+          slotOpBusy[slotNum] = true;
+          const rstBtn = document.getElementById(`restart-btn-${slotNum}`);
+          if (rstBtn) { rstBtn.disabled = true; rstBtn.textContent = '...'; }
+          setBrowserBadge(slotNum, 'starting', `Restarting Browser ${slotNum}...`);
+          try {
+            const r = await fetchWithTimeout(`${workerUrl}/api/v1/slots-control/${slotNum}`, {
+              method: 'POST',
+              headers: pxAuthHeaders(true),
+              body: JSON.stringify({ slot: slotNum, action: 'restart' })
+            }, 35000);
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
+            if (d.slots) {
+              for (const n of [1, 2, 3]) {
+                if (d.slots[n]) renderSlotPowerState(n, d.slots[n]);
+              }
+            }
+            showToast(`✅ Browser ${slotNum} রিস্টার্ট সম্পন্ন!`);
+            setTimeout(() => { checkAllVpsSlots(); fetchVpsSystemStats(false); }, 1500);
+          } catch (err) {
+            showToast(`Browser ${slotNum} রিস্টার্ট ত্রুটি: ${err.message || err}`, true);
+          } finally {
+            slotOpBusy[slotNum] = false;
+            if (rstBtn) rstBtn.textContent = 'Restart';
+            if (slotControlStates[slotNum]) renderSlotPowerState(slotNum, slotControlStates[slotNum]);
+          }
+        }
+      );
     }
 
     async function saveServerUrlsOnly() {
@@ -2780,7 +3070,14 @@
             const slotNum = s.slot;
             const ipTag = s.ip ? `IP: ${s.ip}` : 'IP: Unknown';
             if (!s.online) {
-              setBrowserBadge(slotNum, 'offline', `Offline • ${ipTag}`);
+              const pSt = slotControlStates[slotNum];
+              if (pSt && !pSt.enabled && !pSt.running) {
+                setBrowserBadge(slotNum, 'stopped', 'Stopped from Admin Panel • 0 MB RAM');
+              } else if (pSt && pSt.enabled && !pSt.cdpReady) {
+                setBrowserBadge(slotNum, 'starting', 'Starting browser...');
+              } else {
+                setBrowserBadge(slotNum, 'offline', `Offline • ${ipTag}`);
+              }
             } else if (s.busy) {
               setBrowserBadge(slotNum, 'busy', `Generating video • ${ipTag}`);
             } else if (s.loggedIn) {
@@ -2796,6 +3093,7 @@
           fetchVpsSystemStats(false);
         }
         if (getAdminProxyToken()) {
+          loadSlotsControlFromVps(false);
           loadProxiesFromVps(false, false);
         }
       } catch (err) {
@@ -2969,6 +3267,7 @@
       } else if (t === 'monitors') {
         if (admDirtyTabs.monitors) { admDirtyTabs.monitors = false; renderVideoJobsTable(); }
         initAdminProxyTokenUI();
+        loadSlotsControlFromVps(false);
         loadProxiesFromVps(false, false);
         checkAllVpsSlots();
         syncVpsSystemPolling(true);
@@ -3060,6 +3359,7 @@
       }
       try { localStorage.setItem(ADMIN_PROXY_TOKEN_KEY, val); } catch (e) {}
       setProxyTokenBadge('checking', 'VERIFYING...');
+      await loadSlotsControlFromVps(false);
       await loadProxiesFromVps(true, true);
     }
 
@@ -3075,6 +3375,7 @@
           b.textContent = 'LOCKED';
           b.className = 'text-[9.5px] bg-zinc-800 text-zinc-400 border border-zinc-700 px-1.5 py-0.5 rounded-full font-mono font-bold';
         }
+        renderSlotPowerState(n, null);
       });
       showToast('এই ব্রাউজার থেকে Proxy Token সরানো হয়েছে।');
     }
